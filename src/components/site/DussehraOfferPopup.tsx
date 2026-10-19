@@ -17,7 +17,7 @@ export function DussehraOfferPopup() {
         <img
           src={offerPoster.url}
           alt="Dussehra special offer for PS5, Cockpit Racing, Virtual Reality, Snooker and Private Theatre, valid 10 AM to 4 PM throughout October"
-          className="max-h-[82svh] w-auto max-w-[94vw] object-contain"
+          className="max-h-[82svh] w-auto max-w-full object-contain"
         />
         <div className="flex items-center justify-center border-t border-border bg-background p-3">
           <Button asChild className="h-11 min-w-44 rounded-full px-8 font-extrabold uppercase">
