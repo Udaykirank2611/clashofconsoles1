@@ -1,11 +1,11 @@
 {
-  "asset_id": "c3910575-c31b-443d-9db9-f3b3271ef1c6",
-  "content_type": "image/png",
-  "created_at": "2026-08-11T16:28:12Z",
+  "version": 1,
+  "asset_id": "e697ae1a-249d-4554-844e-286b18571e2c",
+  "project_id": "1093e817-d495-41aa-9fa7-4c8862a9e22a",
+  "url": "/__l5e/assets-v1/e697ae1a-249d-4554-844e-286b18571e2c/coc-logo.png",
+  "r2_key": "a/v1/1093e817-d495-41aa-9fa7-4c8862a9e22a/e697ae1a-249d-4554-844e-286b18571e2c/coc-logo.png",
   "original_filename": "coc-logo.png",
-  "project_id": "ab7ada00-a643-423b-b5d6-a7bfffa1764d",
-  "r2_key": "a/v1/ab7ada00-a643-423b-b5d6-a7bfffa1764d/c3910575-c31b-443d-9db9-f3b3271ef1c6/coc-logo.png",
-  "size": 4777970,
-  "url": "/__l5e/assets-v1/c3910575-c31b-443d-9db9-f3b3271ef1c6/coc-logo.png",
-  "version": 1
+  "size": 184568,
+  "content_type": "image/webp",
+  "created_at": "2026-10-19T19:14:54Z"
 }
