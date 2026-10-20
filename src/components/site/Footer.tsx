@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Instagram, Phone, Mail, MapPin, MessageCircle } from "lucide-react";
-import logoAsset from "@/assets/coc-logo.png.asset.json";
+import logoAsset from "@/assets/coc-logo.png";
 import {
   PRIMARY_PHONE,
   SECONDARY_PHONE,
@@ -23,7 +23,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl gap-8 px-6 sm:grid-cols-[1fr_auto] sm:items-center">
         <div className="flex min-w-0 items-center gap-3">
           <img
-            src={logoAsset.url}
+            src={logoAsset}
             alt="Clash of Consoles logo"
             width={48}
             height={48}

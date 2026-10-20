@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import offerPoster from "@/assets/dussehra-special-offer-2026.png.asset.json";
+import offerPoster from "@/assets/dussehra-special-offer.png";
 
 export function DussehraOfferPopup() {
   const [open, setOpen] = useState(true);
@@ -15,7 +15,7 @@ export function DussehraOfferPopup() {
           Special PS5, Cockpit Racing, Virtual Reality, Snooker and Private Theatre prices from 10 AM to 4 PM throughout October.
         </DialogDescription>
         <img
-          src={offerPoster.url}
+          src={offerPoster}
           alt="Dussehra special offer for PS5, Cockpit Racing, Virtual Reality, Snooker and Private Theatre, valid 10 AM to 4 PM throughout October"
           className="max-h-[82svh] w-auto max-w-full object-contain"
         />
