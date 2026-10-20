@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MagneticButton } from "./primitives";
-import logoAsset from "@/assets/coc-logo.png.asset.json";
+import logoAsset from "@/assets/coc-logo.png";
 
 const LINKS = [
   { label: "Home", href: "/#home", icon: Home },
@@ -84,7 +84,7 @@ export function Navbar() {
       >
         <a href="/#home" className="group flex min-w-0 items-center gap-2.5">
           <img
-            src={logoAsset.url}
+            src={logoAsset}
             alt="Clash of Consoles logo"
             width={44}
             height={44}

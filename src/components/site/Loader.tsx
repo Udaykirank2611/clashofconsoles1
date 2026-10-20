@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import logoAsset from "@/assets/coc-logo.png.asset.json";
+import logoAsset from "@/assets/coc-logo.png";
 
 /** Cinematic loading screen with an animated controller outline. */
 export function Loader() {
@@ -25,7 +25,7 @@ export function Loader() {
     >
       <div className="aurora opacity-30" />
       <img
-        src={logoAsset.url}
+        src={logoAsset}
         alt=""
         className="relative w-44 object-contain drop-shadow-[0_0_40px_rgba(0,200,255,0.35)] sm:w-56"
         style={{ animation: "coc-rise .9s cubic-bezier(0.22,1,0.36,1) both" }}

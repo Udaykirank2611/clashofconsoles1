@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Gamepad2 } from "lucide-react";
 import heroImg from "@/assets/hero.jpg";
-import logoAsset from "@/assets/coc-logo.png.asset.json";
+import logoAsset from "@/assets/coc-logo.png";
 import { MagneticButton } from "./primitives";
 import { useSiteMedia } from "@/lib/site-media";
 
@@ -106,7 +106,7 @@ export function Hero() {
       <div className="mx-auto w-full max-w-7xl px-6 pb-20 [perspective:1400px]">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
           <img
-            src={logoAsset.url}
+            src={logoAsset}
             alt="Clash of Consoles"
             width={520}
             height={520}
