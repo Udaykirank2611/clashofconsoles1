@@ -14,6 +14,11 @@ export function DussehraOfferPopup() {
         <DialogDescription className="sr-only">
           Special PS5, Cockpit Racing, Virtual Reality, Snooker and Private Theatre prices from 10 AM to 4 PM throughout October.
         </DialogDescription>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 scale-110 bg-cover bg-center opacity-80 blur-2xl"
+          style={{ backgroundImage: `url(${offerPoster})` }}
+        />
         <img
           src={offerPoster}
           alt="Dussehra special offer for PS5, Cockpit Racing, Virtual Reality, Snooker and Private Theatre, valid 10 AM to 4 PM throughout October"
