@@ -68,15 +68,53 @@ export function isDussehraOfferSlot(date: string, startTime: string, durationMin
   );
 }
 
+/**
+ * Splits a whole-hour session into hours charged at the offer price and hours
+ * charged at the normal price. An hour only gets the offer when it starts at or
+ * after 10 AM and ends by 4 PM (e.g. 3–5 PM = 1 offer hour + 1 normal hour).
+ */
+export function dussehraOfferSplit(date: string, startTime: string, durationMinutes: number) {
+  if (!isDussehraOfferDate(date) || durationMinutes < 60 || durationMinutes % 60 !== 0) {
+    return { offerHours: 0, normalHours: durationMinutes / 60 };
+  }
+  const start = minutesFromTime(startTime);
+  const hours = durationMinutes / 60;
+  let offerHours = 0;
+  for (let i = 0; i < hours; i++) {
+    const s = start + i * 60;
+    if (s >= DUSSEHRA_OFFER_START_MINUTES && s + 60 <= DUSSEHRA_OFFER_END_MINUTES) offerHours++;
+  }
+  return { offerHours, normalHours: hours - offerHours };
+}
+
+/** Normal (non-offer) price for a number of minutes; null when unknown. */
+export type NormalPriceFor = (minutes: number) => number | null | undefined;
+
+function blend(
+  date: string,
+  startTime: string,
+  durationMinutes: number,
+  offerHourly: number,
+  normalPrice?: NormalPriceFor,
+) {
+  const { offerHours, normalHours } = dussehraOfferSplit(date, startTime, durationMinutes);
+  if (offerHours === 0) return null;
+  if (normalHours === 0) return offerHourly * offerHours;
+  const normal = normalPrice?.(normalHours * 60);
+  if (normal === null || normal === undefined) return null;
+  return offerHourly * offerHours + Math.round(Number(normal));
+}
+
 export function dussehraPs5Price(
   date: string,
   startTime: string,
   players: number,
   durationMinutes: number,
+  normalPrice?: NormalPriceFor,
 ) {
-  if (!isDussehraOfferSlot(date, startTime, durationMinutes)) return null;
   const hourly = PS5_HOURLY_BY_PLAYERS[players];
-  return hourly === undefined ? null : hourly * (durationMinutes / 60);
+  if (hourly === undefined) return null;
+  return blend(date, startTime, durationMinutes, hourly, normalPrice);
 }
 
 export function dussehraExperiencePrice(
@@ -85,13 +123,14 @@ export function dussehraExperiencePrice(
   stationType: StationType,
   durationMinutes: number,
   rateLabel?: string | null,
+  normalPrice?: NormalPriceFor,
 ) {
-  if (!isDussehraOfferSlot(date, startTime, durationMinutes)) return null;
   if (stationType === "vr" || stationType === "driving_simulator") {
-    return 200 * (durationMinutes / 60);
+    return blend(date, startTime, durationMinutes, 200, normalPrice);
   }
-  if (stationType === "snooker") return 150 * (durationMinutes / 60);
+  if (stationType === "snooker") return blend(date, startTime, durationMinutes, 150, normalPrice);
   if (stationType === "private_theatre") {
+    if (!isDussehraOfferSlot(date, startTime, durationMinutes)) return null;
     const normalized = rateLabel?.trim().toLowerCase() ?? "";
     return PRIVATE_THEATRE_OFFER_BY_LABEL[normalized] ?? null;
   }
