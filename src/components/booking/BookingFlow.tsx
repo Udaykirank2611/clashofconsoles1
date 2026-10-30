@@ -956,7 +956,7 @@ export function BookingFlow() {
   const fullSessionAmount = isGroup
     ? groupAmount
     : startTime && durationMinutes && players
-      ? (dussehraPs5Price(date, startTime, players, durationMinutes) ??
+      ? (dussehraPs5Price(date, startTime, players, durationMinutes, (m) => rateFor(rates, players, m)) ??
         rateFor(rates, players, durationMinutes))
       : 0;
   const sessionAmount = passCoversSession ? 0 : fullSessionAmount;
@@ -996,6 +996,7 @@ export function BookingFlow() {
       e.station!.station_type,
       totalDuration,
       tier?.label,
+      (m) => (extraHourRate ? (m / 60) * Math.round(Number(extraHourRate.price)) : null),
     );
     const base = tier ? Math.round(Number(tier.price)) : Math.round(slotPrice(e.station!, e.durationMinutes));
     return offerPrice ?? base + hours * Math.round(Number(extraHourRate?.price ?? 0));
@@ -2045,7 +2046,9 @@ export function BookingFlow() {
                 priceFor={(m) => {
                   const pricingTime = dussehraPreviewTime(date, startTime);
                   return (
-                    (pricingTime ? dussehraPs5Price(date, pricingTime, players ?? 2, m) : null) ??
+                    (pricingTime
+                      ? dussehraPs5Price(date, pricingTime, players ?? 2, m, (n) => rateFor(rates, players ?? 2, n))
+                      : null) ??
                     rateFor(rates, players ?? 2, m)
                   );
                 }}

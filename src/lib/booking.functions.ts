@@ -871,7 +871,9 @@ export const createBooking = createServerFn({ method: "POST" })
     }));
     const fullSessionAmount = !hasSlot
       ? 0
-      : (dussehraPs5Price(data.date, data.startTime ?? "", data.players, data.durationMinutes ?? 0) ??
+      : (dussehraPs5Price(data.date, data.startTime ?? "", data.players, data.durationMinutes ?? 0, (m) =>
+          rateFor(rateRows, data.players, m),
+        ) ??
         rateFor(rateRows, data.players, data.durationMinutes ?? 0));
 
     // The reward is free play time, never a discount: the guest still pays the
@@ -904,6 +906,7 @@ export const createBooking = createServerFn({ method: "POST" })
         st.station_type,
         minutes,
         rate?.label,
+        (m) => (extraRate ? (m / 60) * extraHourPrice : null),
       );
       const price = covered ? 0 : (offerPrice ?? base + hours * extraHourPrice);
       const appliedExtraHourPrice =
