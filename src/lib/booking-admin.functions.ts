@@ -574,10 +574,19 @@ export const extendBookingSession = createServerFn({ method: "POST" })
         passRow = { id: p.id, remaining_minutes: p.remaining_minutes === null ? null : Number(p.remaining_minutes) };
       }
     }
-    const price = passRow ? 0 : option.price;
-
     const start = toMinutes(String(endTime));
     const end = start + option.minutes;
+    const { offerAdjustedExtensionPrice } = await import("@/lib/booking-admin.server");
+    const price = passRow
+      ? 0
+      : await offerAdjustedExtensionPrice(
+          baseStation,
+          Number(booking.players ?? 1),
+          String(booking.booking_date),
+          clock(start),
+          option.minutes,
+          option.price,
+        );
     if (end > 24 * 60) return { ok: false, message: "The extension would run past midnight." };
 
 
@@ -725,7 +734,7 @@ export const quoteExtension = createServerFn({ method: "POST" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: booking } = await supabaseAdmin
         .from("bookings")
-        .select("branch_id, players, station_id, start_time, end_time, total_amount, pass_id")
+        .select("branch_id, players, station_id, start_time, end_time, total_amount, pass_id, booking_date")
         .eq("id", data.bookingId)
         .maybeSingle();
       if (!booking) return none;
@@ -780,12 +789,24 @@ export const quoteExtension = createServerFn({ method: "POST" })
         }
       }
 
+      const extStart = (booking.end_time as string | null) ?? (items ?? [])[0]?.end_time ?? null;
+      const { offerAdjustedExtensionPrice } = await import("@/lib/booking-admin.server");
+      const price = extStart
+        ? await offerAdjustedExtensionPrice(
+            station,
+            Number(booking.players ?? 1),
+            String(booking.booking_date),
+            String(extStart),
+            option.minutes,
+            option.price,
+          )
+        : option.price;
       return {
-        price: option.price,
+        price,
         minutes: option.minutes,
         label: option.label,
         available: true,
-        newTotal: Number(booking.total_amount ?? 0) + option.price,
+        newTotal: Number(booking.total_amount ?? 0) + price,
       };
     },
   );

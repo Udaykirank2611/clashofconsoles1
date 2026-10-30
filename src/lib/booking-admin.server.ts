@@ -257,3 +257,33 @@ export const durationLabel = (m: number) => {
   const mp = r ? `${r} Minutes` : "";
   return [hp, mp].filter(Boolean).join(" ");
 };
+
+/**
+ * Dussehra offer for an extension: when the extra hour(s) sit fully inside the
+ * offer window (10 AM–4 PM), charge the offer rate; otherwise keep the normal price.
+ */
+export async function offerAdjustedExtensionPrice(
+  stationId: string | null,
+  players: number,
+  date: string,
+  startClock: string,
+  minutes: number,
+  normalPrice: number,
+): Promise<number> {
+  const { dussehraExperiencePrice, dussehraPs5Price } = await import("@/lib/booking/dussehra-offer");
+  let type: string = "console";
+  if (stationId) {
+    const { data: st } = await supabaseAdmin
+      .from("gaming_stations")
+      .select("station_type")
+      .eq("id", stationId)
+      .maybeSingle();
+    type = st?.station_type ?? "console";
+  }
+  const perHourNormal = (m: number) => (normalPrice * m) / minutes;
+  const offer =
+    type === "console"
+      ? dussehraPs5Price(date, startClock, players, minutes, perHourNormal)
+      : dussehraExperiencePrice(date, startClock, type as never, minutes, null, perHourNormal);
+  return offer === null ? normalPrice : Math.min(offer, normalPrice);
+}
