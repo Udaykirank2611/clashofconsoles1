@@ -1043,7 +1043,6 @@ export const createBooking = createServerFn({ method: "POST" })
             minutes:
               Number(l.end_time.slice(0, 2)) * 60 + Number(l.end_time.slice(3, 5)) -
               (Number(l.start_time.slice(0, 2)) * 60 + Number(l.start_time.slice(3, 5))),
-            free: l.line_total === 0,
           };
         }),
       });
