@@ -26,7 +26,7 @@ export function DussehraOfferPopup() {
         />
         <div className="flex items-center justify-center border-t border-border bg-background p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Button asChild className="h-11 min-w-44 rounded-full px-8 font-extrabold uppercase">
-            <Link to="/book" onClick={() => setOpen(false)}>Book this offer</Link>
+            <Link to="/book" onClick={() => setOpen(false)}>BOOK NOW</Link>
           </Button>
         </div>
       </DialogContent>
