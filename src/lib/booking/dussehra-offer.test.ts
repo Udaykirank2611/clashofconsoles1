@@ -1,20 +1,67 @@
 import { describe, expect, it } from "vitest";
-import { dussehraPs5Price } from "./dussehra-offer";
+import { dussehraExperiencePrice, dussehraPs5Price, offerExtensionPrice } from "./dussehra-offer";
+import { complimentaryAllowance } from "./complimentary";
 
-const normal = (m: number) => (m / 60) * 200;
+// Normal PS5 1-player ladder: 1h ₹200, 2h ₹300, +₹150/h after.
+const ps5Normal = (m: number) => ({ 60: 200, 120: 300, 180: 450 } as Record<number, number>)[m] ?? null;
+const D = "2026-11-10";
 
-describe("Dussehra offer hours", () => {
-  it("3–5 PM PS5 (1 player): 1 offer hour ₹100 + 1 normal hour ₹200 = ₹300", () => {
-    expect(dussehraPs5Price("2026-10-30", "15:00:00", 1, 120, normal)).toBe(300);
+describe("Diwali PS5 prices (10 AM–4 PM)", () => {
+  it("₹120 / ₹200 / ₹250 / ₹300 per hour for 1–4 players", () => {
+    expect(dussehraPs5Price(D, "11:00:00", 1, 60)).toBe(120);
+    expect(dussehraPs5Price(D, "11:00:00", 2, 60)).toBe(200);
+    expect(dussehraPs5Price(D, "11:00:00", 3, 60)).toBe(250);
+    expect(dussehraPs5Price(D, "11:00:00", 4, 60)).toBe(300);
   });
-  it("a session fully inside 10 AM–4 PM stays at the offer price", () => {
-    expect(dussehraPs5Price("2026-10-30", "14:00:00", 1, 120, normal)).toBe(200);
+  it("2 offer hours = ₹240", () => {
+    expect(dussehraPs5Price(D, "13:00:00", 1, 120, ps5Normal)).toBe(240);
   });
-  it("an hour ending after 4 PM (3:30–4:30) gets no offer", () => {
-    expect(dussehraPs5Price("2026-10-30", "15:30:00", 1, 60, normal)).toBeNull();
+  it("no offer outside 2–30 November", () => {
+    expect(dussehraPs5Price("2026-12-01", "11:00:00", 1, 60)).toBeNull();
+    expect(dussehraPs5Price("2026-11-01", "11:00:00", 1, 60)).toBeNull();
   });
-  it("extension 3–4 PM gets the offer ₹100; 4–5 PM extension does not", () => {
-    expect(dussehraPs5Price("2026-10-30", "15:00:00", 1, 60, normal)).toBe(100);
-    expect(dussehraPs5Price("2026-10-30", "16:00:00", 1, 60, normal)).toBeNull();
+});
+
+describe("Diwali extensions", () => {
+  it("extension ending by 4 PM adds ₹120", () => {
+    expect(offerExtensionPrice(D, "14:00:00", 60, 60, 120, ps5Normal)).toBe(120);
+  });
+  it("first hour after 4 PM is ₹200, the next makes the two normal hours ₹300", () => {
+    expect(offerExtensionPrice(D, "14:00:00", 120, 60, 120, ps5Normal)).toBe(200);
+    expect(offerExtensionPrice(D, "14:00:00", 180, 60, 120, ps5Normal)).toBe(100);
+  });
+});
+
+describe("Diwali experiences", () => {
+  it("Cockpit and VR ₹250/h, Snooker ₹150/h", () => {
+    expect(dussehraExperiencePrice(D, "11:00:00", "driving_simulator", 60)).toBe(250);
+    expect(dussehraExperiencePrice(D, "11:00:00", "vr", 60)).toBe(250);
+    expect(dussehraExperiencePrice(D, "11:00:00", "snooker", 60)).toBe(150);
+  });
+  it("private theatre: first hour free inside offer time", () => {
+    const t = { fullPrice: 999, freeHourValue: 500 };
+    expect(dussehraExperiencePrice(D, "14:00:00", "private_theatre", 120, null, undefined, t)).toBe(499);
+    expect(dussehraExperiencePrice(D, "15:30:00", "private_theatre", 120, null, undefined, t)).toBeNull();
+  });
+});
+
+describe("Complimentary items", () => {
+  it("2h PS5 + 1h VR = 3 free items", () => {
+    expect(
+      complimentaryAllowance({
+        date: D,
+        sessionMinutes: 120,
+        extras: [{ stationType: "vr", startTime: "16:00:00", minutes: 60 }],
+      }),
+    ).toBe(3);
+  });
+  it("the free theatre hour earns no free item", () => {
+    expect(
+      complimentaryAllowance({
+        date: D,
+        sessionMinutes: 0,
+        extras: [{ stationType: "private_theatre", startTime: "12:00:00", minutes: 120 }],
+      }),
+    ).toBe(1);
   });
 });

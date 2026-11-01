@@ -23,7 +23,6 @@ import { FoodPreview } from "@/components/site/sections/FoodPreview";
 import { useSiteContent } from "@/lib/site-content";
 import { FAQS } from "@/components/site/Sections";
 import { PRIMARY_PHONE, SECONDARY_PHONE } from "@/lib/contact";
-// TEMPORARILY DISABLED: re-enable the Dussehra offer popup by uncommenting this import and the <DussehraOfferPopup /> line below.
 import { DussehraOfferPopup } from "@/components/site/DussehraOfferPopup";
 
 const TITLE = "Clash of Consoles — Gaming Cafe in Hyderabad";
@@ -103,7 +102,7 @@ function Index() {
   return (
     <div className="theme-neon-pink relative bg-background text-foreground">
       <AmbientBackground />
-      {/* TEMPORARILY DISABLED: Dussehra offer popup — uncomment to show again */}
+      {/* Festival offer popup */}
       <DussehraOfferPopup />
       <CustomCursor />
       <ScrollProgress />
