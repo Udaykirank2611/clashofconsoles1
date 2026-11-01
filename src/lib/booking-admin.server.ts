@@ -259,8 +259,9 @@ export const durationLabel = (m: number) => {
 };
 
 /**
- * Dussehra offer for an extension: when the extra hour(s) sit fully inside the
- * offer window (10 AM–4 PM), charge the offer rate; otherwise keep the normal price.
+ * Festival offer for an extension. Extra hours inside the offer window
+ * (10 AM–4 PM) cost the offer rate each; hours outside it follow the normal
+ * rate ladder of all non-offer hours of the session together.
  */
 export async function offerAdjustedExtensionPrice(
   stationId: string | null,
@@ -269,8 +270,13 @@ export async function offerAdjustedExtensionPrice(
   startClock: string,
   minutes: number,
   normalPrice: number,
+  branchId?: string,
+  currentMinutes?: number,
 ): Promise<number> {
-  const { dussehraExperiencePrice, dussehraPs5Price } = await import("@/lib/booking/dussehra-offer");
+  const { offerExtensionPrice, offerHourlyFor, isDussehraOfferDate } = await import(
+    "@/lib/booking/dussehra-offer"
+  );
+  if (!isDussehraOfferDate(date)) return normalPrice;
   let type: string = "console";
   if (stationId) {
     const { data: st } = await supabaseAdmin
@@ -280,10 +286,29 @@ export async function offerAdjustedExtensionPrice(
       .maybeSingle();
     type = st?.station_type ?? "console";
   }
-  const perHourNormal = (m: number) => (normalPrice * m) / minutes;
-  const offer =
-    type === "console"
-      ? dussehraPs5Price(date, startClock, players, minutes, perHourNormal)
-      : dussehraExperiencePrice(date, startClock, type as never, minutes, null, perHourNormal);
-  return offer === null ? normalPrice : Math.min(offer, normalPrice);
+  const hourly = offerHourlyFor(type, players);
+  if (hourly === null) return normalPrice;
+
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const already = currentMinutes ?? 0;
+  const startMin = toMin(startClock) - already;
+  if (startMin < 0) return normalPrice;
+  const sessionStart = `${String(Math.floor(startMin / 60)).padStart(2, "0")}:${String(startMin % 60).padStart(2, "0")}:00`;
+
+  // Normal ladder for the non-offer hours only.
+  const ladder = new Map<number, number | null>();
+  for (let m = 60; m <= already + minutes; m += 60) {
+    ladder.set(
+      m,
+      type === "console"
+        ? branchId
+          ? await priceForMinutes(branchId, players, m)
+          : null
+        : stationId
+          ? await stationPriceForMinutes(stationId, m)
+          : null,
+    );
+  }
+  const price = offerExtensionPrice(date, sessionStart, already, minutes, hourly, (m) => ladder.get(m) ?? null);
+  return price === null ? normalPrice : price;
 }

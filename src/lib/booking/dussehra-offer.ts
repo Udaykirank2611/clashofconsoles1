@@ -1,24 +1,26 @@
 import type { StationType } from "./types";
 
-/** Temporary Dussehra offer advertised for 1–31 October 2026. */
-export const DUSSEHRA_OFFER_START = "2026-10-01";
-export const DUSSEHRA_OFFER_END = "2026-10-31";
+/**
+ * Current temporary festival offer (Diwali, 2–30 November 2026).
+ * The module keeps its original name so every caller stays unchanged.
+ */
+export const DUSSEHRA_OFFER_START = "2026-11-02";
+export const DUSSEHRA_OFFER_END = "2026-11-30";
 export const DUSSEHRA_OFFER_START_MINUTES = 10 * 60;
 export const DUSSEHRA_OFFER_END_MINUTES = 16 * 60;
 
 const PS5_HOURLY_BY_PLAYERS: Record<number, number> = {
-  1: 100,
-  2: 150,
-  3: 200,
-  4: 250,
+  1: 120,
+  2: 200,
+  3: 250,
+  4: 300,
 };
 
-const PRIVATE_THEATRE_OFFER_BY_LABEL: Record<string, number> = {
-  "2 members": 499,
-  "4-5 people": 999,
-  "4-5 members": 999,
-  "6-8 people": 1499,
-  "6-8 members": 1499,
+/** Offer hourly rates for slab-priced experiences. */
+export const OFFER_HOURLY_BY_TYPE: Partial<Record<StationType, number>> = {
+  vr: 250,
+  driving_simulator: 250,
+  snooker: 150,
 };
 
 const minutesFromTime = (time: string) => {
@@ -117,6 +119,20 @@ export function dussehraPs5Price(
   return blend(date, startTime, durationMinutes, hourly, normalPrice);
 }
 
+/** Private theatre: the first hour is free when it sits fully inside 10 AM–4 PM. */
+export function theatreFreeHourApplies(date: string, startTime: string) {
+  if (!isDussehraOfferDate(date)) return false;
+  const start = minutesFromTime(startTime);
+  return start >= DUSSEHRA_OFFER_START_MINUTES && start + 60 <= DUSSEHRA_OFFER_END_MINUTES;
+}
+
+export interface TheatrePricing {
+  /** Normal price of the whole theatre booking (package + extra hours). */
+  fullPrice: number;
+  /** Value of one hour of the chosen package (package price ÷ package hours). */
+  freeHourValue: number;
+}
+
 export function dussehraExperiencePrice(
   date: string,
   startTime: string,
@@ -124,15 +140,49 @@ export function dussehraExperiencePrice(
   durationMinutes: number,
   rateLabel?: string | null,
   normalPrice?: NormalPriceFor,
+  theatre?: TheatrePricing,
 ) {
-  if (stationType === "vr" || stationType === "driving_simulator") {
-    return blend(date, startTime, durationMinutes, 200, normalPrice);
-  }
-  if (stationType === "snooker") return blend(date, startTime, durationMinutes, 150, normalPrice);
+  void rateLabel;
+  const hourly = OFFER_HOURLY_BY_TYPE[stationType];
+  if (hourly !== undefined) return blend(date, startTime, durationMinutes, hourly, normalPrice);
   if (stationType === "private_theatre") {
-    if (!isDussehraOfferSlot(date, startTime, durationMinutes)) return null;
-    const normalized = rateLabel?.trim().toLowerCase() ?? "";
-    return PRIVATE_THEATRE_OFFER_BY_LABEL[normalized] ?? null;
+    if (!theatre || durationMinutes < 60 || !theatreFreeHourApplies(date, startTime)) return null;
+    return Math.max(0, Math.round(theatre.fullPrice - theatre.freeHourValue));
   }
   return null;
+}
+
+/**
+ * Price of extending a session that started at `sessionStart` and already runs
+ * `currentMinutes` by `extraMinutes`. Offer hours (10 AM–4 PM) add the offer
+ * rate each; hours outside the window are priced on the normal rate ladder of
+ * all non-offer hours together (e.g. PS5: 4–5 PM ₹200, then 5–6 PM ₹100 so the
+ * two normal hours total the normal 2-hour price ₹300).
+ */
+export function offerExtensionPrice(
+  date: string,
+  sessionStart: string,
+  currentMinutes: number,
+  extraMinutes: number,
+  offerHourly: number,
+  normalPrice: (minutes: number) => number | null | undefined,
+): number | null {
+  if (!isDussehraOfferDate(date)) return null;
+  if (currentMinutes % 60 !== 0 || extraMinutes % 60 !== 0 || extraMinutes <= 0) return null;
+  const cost = (minutes: number) => {
+    const { offerHours, normalHours } = dussehraOfferSplit(date, sessionStart, minutes);
+    const normal = normalHours ? normalPrice(normalHours * 60) : 0;
+    if (normal === null || normal === undefined) return null;
+    return offerHourly * offerHours + Math.round(Number(normal));
+  };
+  const before = currentMinutes ? cost(currentMinutes) : 0;
+  const after = cost(currentMinutes + extraMinutes);
+  if (before === null || after === null) return null;
+  return Math.max(0, after - before);
+}
+
+/** Offer hourly rate for a station type / player count, or null when none. */
+export function offerHourlyFor(stationType: string, players: number) {
+  if (stationType === "console") return PS5_HOURLY_BY_PLAYERS[players] ?? null;
+  return OFFER_HOURLY_BY_TYPE[stationType as StationType] ?? null;
 }

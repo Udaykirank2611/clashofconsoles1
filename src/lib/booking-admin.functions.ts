@@ -586,6 +586,8 @@ export const extendBookingSession = createServerFn({ method: "POST" })
           clock(start),
           option.minutes,
           option.price,
+          String(booking.branch_id),
+          currentMinutes,
         );
     if (end > 24 * 60) return { ok: false, message: "The extension would run past midnight." };
 
@@ -799,6 +801,8 @@ export const quoteExtension = createServerFn({ method: "POST" })
             String(extStart),
             option.minutes,
             option.price,
+            String(booking.branch_id),
+            current,
           )
         : option.price;
       return {

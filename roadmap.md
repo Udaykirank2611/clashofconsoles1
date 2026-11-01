@@ -36,3 +36,6 @@
 - [ ] Add branch/date-scoped deposit and expense analytics with graphs and verify totals
 
 - [x] Fix remaining missing-ledger reconciliation errors and verify branch totals
+
+- [x] Switch festival offer to Diwali (2–30 Nov) prices, extensions and popup poster
+- [x] Add complimentary mocktail / peri peri fries picker on the food step
