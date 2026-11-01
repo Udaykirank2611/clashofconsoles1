@@ -802,7 +802,7 @@ export const quoteExtension = createServerFn({ method: "POST" })
             option.minutes,
             option.price,
             String(booking.branch_id),
-            currentMinutes,
+            current,
           )
         : option.price;
       return {
