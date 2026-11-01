@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FoodBanner } from "@/components/site/FoodBanner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/complimentary";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -997,6 +1008,12 @@ export function BookingFlow() {
       totalDuration,
       tier?.label,
       (m) => (extraHourRate ? (m / 60) * Math.round(Number(extraHourRate.price)) : null),
+      tier
+        ? {
+            fullPrice: Math.round(Number(tier.price)) + hours * Math.round(Number(extraHourRate?.price ?? 0)),
+            freeHourValue: Math.round(Number(tier.price) / Math.max(1, Number(tier.duration_minutes) / 60)),
+          }
+        : undefined,
     );
     const base = tier ? Math.round(Number(tier.price)) : Math.round(slotPrice(e.station!, e.durationMinutes));
     return offerPrice ?? base + hours * Math.round(Number(extraHourRate?.price ?? 0));
@@ -1323,6 +1340,7 @@ export function BookingFlow() {
           ...(appliedPass ? { passCode: appliedPass.pass.code } : {}),
 
           cart: cart.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
+          freeItems: freeNone ? [] : freeLines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
           couponCode: coupon?.valid ? coupon.code : undefined,
           studentDiscount: studentEligible,
           useReward: rewardApplied,
@@ -1376,6 +1394,40 @@ export function BookingFlow() {
       return qty > 0 ? [...rest, { menuItemId: id, name, price, quantity: qty }] : rest;
     });
   const qtyOf = (id: string) => cart.find((l) => l.menuItemId === id)?.quantity ?? 0;
+
+  /* Complimentary offer: one free mocktail or Peri Peri fries per booked hour. */
+  const [freeQty, setFreeQty] = useState<Record<string, number>>({});
+  const [freeNone, setFreeNone] = useState(false);
+  const [freeConfirm, setFreeConfirm] = useState<null | "none" | "less">(null);
+  const freeAllowance = isGroup
+    ? 0
+    : complimentaryAllowance({
+        date,
+        sessionMinutes: startTime && durationMinutes ? durationMinutes : 0,
+        extras: selectedExtras
+          .filter((e) => e.startTime && e.durationMinutes)
+          .map((e) => ({
+            stationType: e.station!.station_type,
+            startTime: e.startTime,
+            minutes: totalMinutes(e) ?? 0,
+          })),
+      });
+  const freeMenu = useMemo(() => menu.filter((m) => isComplimentaryItem(m)), [menu]);
+  const freePicked = Object.values(freeQty).reduce((a, b) => a + b, 0);
+  useEffect(() => {
+    if (freePicked > freeAllowance) setFreeQty({});
+  }, [freePicked, freeAllowance]);
+  const freeLines = freeMenu
+    .filter((m) => (freeQty[m.id] ?? 0) > 0)
+    .map((m) => ({ menuItemId: m.id, name: m.name, quantity: freeQty[m.id]! }));
+  /** Leaving the food step: ask before continuing with fewer (or no) free items. */
+  const leaveFood = () => {
+    if (freeAllowance > 0 && (freeNone || freePicked < freeAllowance)) {
+      setFreeConfirm(freeNone || freePicked === 0 ? "none" : "less");
+      return;
+    }
+    goNext();
+  };
 
   /* Food category filter on the food step. */
   const foodCategories = useMemo(
@@ -1476,6 +1528,10 @@ export function BookingFlow() {
     const miss = missingOnStep();
     if (miss) {
       highlight(miss.selector, miss.message);
+      return;
+    }
+    if (step === 2) {
+      leaveFood();
       return;
     }
     goNext();
@@ -2218,6 +2274,17 @@ export function BookingFlow() {
                               active!.station_type,
                               Number(currentTier.duration_minutes) + extraHours * 60,
                               currentTier.label,
+                              (m) =>
+                                extraHourRate ? (m / 60) * Math.round(Number(extraHourRate.price)) : null,
+                              {
+                                fullPrice:
+                                  Math.round(Number(currentTier.price)) +
+                                  extraHours * Math.round(Number(extraHourRate?.price ?? 0)),
+                                freeHourValue: Math.round(
+                                  Number(currentTier.price) /
+                                    Math.max(1, Number(currentTier.duration_minutes) / 60),
+                                ),
+                              },
                             )
                           : null) ??
                         Math.round(Number(currentTier.price)) +
@@ -2381,6 +2448,13 @@ export function BookingFlow() {
                                                 active.station_type,
                                                 Number(t.duration_minutes),
                                                 t.label,
+                                                undefined,
+                                                {
+                                                  fullPrice: Math.round(Number(t.price)),
+                                                  freeHourValue: Math.round(
+                                                    Number(t.price) / Math.max(1, Number(t.duration_minutes) / 60),
+                                                  ),
+                                                },
                                               )
                                             : null) ?? Number(t.price)
                                         );
@@ -2526,13 +2600,77 @@ export function BookingFlow() {
               {hasGaming ? (
                 <button
                   type="button"
-                  onClick={goNext}
+                  onClick={leaveFood}
                   className="inline-flex items-center gap-2 coc-cta px-5 py-3 text-xs font-bold uppercase tracking-[0.18em] transition-transform hover:scale-[1.03]"
                 >
                   Skip food <ArrowRight className="size-3.5" />
                 </button>
               ) : null}
             </div>
+
+            {freeAllowance > 0 && freeMenu.length ? (
+              <div className="rounded-3xl border border-cyan/40 bg-cyan/5 p-5 backdrop-blur-xl">
+                <h3 className="text-lg font-black">Choose your complimentary items</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Your booking includes {freeAllowance} free item{freeAllowance === 1 ? "" : "s"} — one mocktail or
+                  Peri Peri French Fries for every hour you play. Picked {freeNone ? 0 : freePicked} of {freeAllowance}.
+                </p>
+                <ul className="mt-4 divide-y divide-border/60 rounded-2xl border border-border bg-surface/50">
+                  {freeMenu.map((m) => {
+                    const qty = freeNone ? 0 : (freeQty[m.id] ?? 0);
+                    return (
+                      <li
+                        key={m.id}
+                        className={cn(
+                          "flex items-center justify-between gap-3 px-4 py-3 transition-colors duration-300",
+                          qty > 0 && "bg-cyan/5",
+                        )}
+                      >
+                        <span className="min-w-0 break-words text-sm font-semibold leading-snug">{m.name}</span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-cyan">Free</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove one free ${m.name}`}
+                            disabled={qty === 0}
+                            onClick={() => setFreeQty((p) => ({ ...p, [m.id]: Math.max(0, qty - 1) }))}
+                            className="grid size-8 place-items-center rounded-lg border border-border transition-colors hover:border-cyan/40 disabled:opacity-30"
+                          >
+                            <Minus className="size-3.5" />
+                          </button>
+                          <span className="w-5 text-center text-sm font-bold">{qty}</span>
+                          <button
+                            type="button"
+                            aria-label={`Add one free ${m.name}`}
+                            disabled={!freeNone && freePicked >= freeAllowance}
+                            onClick={() => {
+                              setFreeNone(false);
+                              setFreeQty((p) => ({ ...p, [m.id]: (freeNone ? 0 : qty) + 1 }));
+                            }}
+                            className="grid size-8 place-items-center rounded-lg border border-cyan/30 bg-cyan/10 text-cyan transition-transform hover:scale-110 disabled:opacity-30 disabled:hover:scale-100"
+                          >
+                            <Plus className="size-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                  <li className={cn("flex items-center justify-between gap-3 px-4 py-3", freeNone && "bg-cyan/5")}>
+                    <span className="text-sm font-semibold">None — I don't want any free items</span>
+                    <input
+                      type="checkbox"
+                      aria-label="No complimentary items"
+                      checked={freeNone}
+                      onChange={(e) => {
+                        setFreeNone(e.target.checked);
+                        if (e.target.checked) setFreeQty({});
+                      }}
+                      className="size-5 accent-[var(--cyan)]"
+                    />
+                  </li>
+                </ul>
+              </div>
+            ) : null}
 
             {foodCategories.length ? (
               <label className="block max-w-xs space-y-1.5">
@@ -2615,6 +2753,32 @@ export function BookingFlow() {
             ) : null}
           </section>
         ) : null}
+
+        <AlertDialog open={freeConfirm !== null} onOpenChange={(o) => !o && setFreeConfirm(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {freeConfirm === "none" ? "Skip your complimentary items?" : "You have free items left"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {freeConfirm === "none"
+                  ? `Your booking includes ${freeAllowance} free item${freeAllowance === 1 ? "" : "s"}, but you haven't chosen any. Are you sure you want to continue without them?`
+                  : `You've chosen ${freePicked} of your ${freeAllowance} free items. Are you sure you want to continue without the remaining ${freeAllowance - freePicked}?`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Go back and choose</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  setFreeConfirm(null);
+                  goNext();
+                }}
+              >
+                Yes, continue
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* ---------------- STEP 5 · CHECKOUT ---------------- */}
         {step === 3 ? (
@@ -2813,6 +2977,11 @@ export function BookingFlow() {
                   ) : (
                     <Row label="Food" value="—" />
                   )}
+                  {!freeNone
+                    ? freeLines.map((l) => (
+                        <Row key={`free-${l.menuItemId}`} label={`${l.quantity} × ${l.name}`} value="Free" />
+                      ))
+                    : null}
                 </dl>
                 {isGroup ? (
                   <p className="mt-4 rounded-2xl border border-cyan/25 bg-cyan/5 px-4 py-3 text-[0.68rem] text-cyan">
