@@ -4,7 +4,8 @@ import { addMinutes, computeBill, isRangeBusy, slotPrice } from "@/lib/booking/p
 import type { CouponCategory } from "@/lib/booking/pricing";
 
 import { rateFor } from "@/lib/booking/config";
-import { dussehraExperiencePrice, dussehraPs5Price } from "@/lib/booking/dussehra-offer";
+import { dussehraExperiencePrice, dussehraPs5Price, OFFER_HOURLY_BY_TYPE } from "@/lib/booking/dussehra-offer";
+import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/complimentary";
 import type {
   AvailabilityEntry,
   Branch,
@@ -469,6 +470,11 @@ export const createBooking = createServerFn({ method: "POST" })
           .max(10)
           .optional(),
         cart: z.array(z.object({ menuItemId: uuid, quantity: z.number().int().min(1).max(20) })),
+        /** Complimentary mocktail / peri peri fries picks (one per booked hour during the offer). */
+        freeItems: z
+          .array(z.object({ menuItemId: uuid, quantity: z.number().int().min(1).max(30) }))
+          .max(10)
+          .optional(),
         /** Redeem a membership / combo / unlimited pass instead of paying for gaming. */
         passCode: z.string().trim().toUpperCase().max(24).optional().or(z.literal("")),
         couponCode: z.string().trim().max(32).optional(),
@@ -907,16 +913,18 @@ export const createBooking = createServerFn({ method: "POST" })
         minutes,
         rate?.label,
         (m) => (extraRate ? (m / 60) * extraHourPrice : null),
+        rate
+          ? {
+              fullPrice: base + hours * extraHourPrice,
+              freeHourValue: Math.round(Number(rate.price) / Math.max(1, Number(rate.duration_minutes) / 60)),
+            }
+          : undefined,
       );
       const price = covered ? 0 : (offerPrice ?? base + hours * extraHourPrice);
       const appliedExtraHourPrice =
         offerPrice === null
           ? extraHourPrice
-          : st.station_type === "snooker"
-            ? 150
-            : st.station_type === "vr" || st.station_type === "driving_simulator"
-              ? 200
-              : extraHourPrice;
+          : (OFFER_HOURLY_BY_TYPE[st.station_type as keyof typeof OFFER_HOURLY_BY_TYPE] ?? extraHourPrice);
       return {
         station_id: st.id,
         label: covered
@@ -1017,6 +1025,49 @@ export const createBooking = createServerFn({ method: "POST" })
           unit_price: Number(item.price),
           quantity: line.quantity,
           line_total: total,
+        });
+      }
+    }
+
+    // Complimentary picks: validated and capped server-side, always ₹0.
+    const freeRequested = isGroup ? [] : (data.freeItems ?? []);
+    if (freeRequested.length) {
+      const allowed = complimentaryAllowance({
+        date: data.date,
+        sessionMinutes: hasSlot ? (data.durationMinutes ?? 0) : 0,
+        extras: extraLines.map((l) => {
+          const st = stations!.find((s) => s.id === l.station_id);
+          return {
+            stationType: st?.station_type ?? "console",
+            startTime: l.start_time,
+            minutes:
+              Number(l.end_time.slice(0, 2)) * 60 + Number(l.end_time.slice(3, 5)) -
+              (Number(l.start_time.slice(0, 2)) * 60 + Number(l.start_time.slice(3, 5))),
+            free: l.line_total === 0,
+          };
+        }),
+      });
+      const picked = freeRequested.reduce((n, f) => n + f.quantity, 0);
+      if (picked > allowed)
+        return {
+          ok: false,
+          message: `You can pick up to ${allowed} complimentary item${allowed === 1 ? "" : "s"} for this booking.`,
+        };
+      const { data: freeMenu } = await db
+        .from("menu_items")
+        .select("id, name, category, is_available")
+        .eq("branch_id", data.branchId)
+        .in("id", freeRequested.map((f) => f.menuItemId));
+      for (const f of freeRequested) {
+        const item = freeMenu?.find((m) => m.id === f.menuItemId);
+        if (!item || !item.is_available || !isComplimentaryItem(item))
+          return { ok: false, message: "One of the complimentary items is not available. Please choose again." };
+        foodLines.push({
+          menu_item_id: item.id,
+          label: `Complimentary · ${item.name}`,
+          unit_price: 0,
+          quantity: f.quantity,
+          line_total: 0,
         });
       }
     }
