@@ -4,7 +4,7 @@ import { addMinutes, computeBill, isRangeBusy, slotPrice } from "@/lib/booking/p
 import type { CouponCategory } from "@/lib/booking/pricing";
 
 import { rateFor } from "@/lib/booking/config";
-import { dussehraExperiencePrice, dussehraPs5Price, OFFER_HOURLY_BY_TYPE } from "@/lib/booking/dussehra-offer";
+import { dussehraExperiencePrice, dussehraPs5Price, isTheatreFreeTier, OFFER_HOURLY_BY_TYPE, theatreFreeHourApplies } from "@/lib/booking/dussehra-offer";
 import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/complimentary";
 import type {
   AvailabilityEntry,
@@ -901,6 +901,8 @@ export const createBooking = createServerFn({ method: "POST" })
       const extraRate = (allRates ?? []).find((r: any) => r.station_id === st.id && r.is_extra_hour);
       const hours = rate && extraRate ? (e.extraHours ?? 0) : 0;
       const extraHourPrice = extraRate ? Math.round(Number(extraRate.price)) : 0;
+      if (isTheatreFreeTier(rate) && !theatreFreeHourApplies(data.date, e.startTime))
+        throw new Error("The free Private Theatre hour is only available from 10 AM to 4 PM during the Diwali offer.");
       const base = rate ? Math.round(Number(rate.price)) : Math.round(slotPrice(st, e.durationMinutes));
       /* A Combo Pass covers this hour, so the line is free and always 60 min. */
       const covered = Boolean(pass?.combo);
