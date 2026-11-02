@@ -1,7 +1,5 @@
-import {
-  isTheatreFreeTier,
-  theatreFreeHourApplies, describe, expect, it } from "vitest";
-import { dussehraExperiencePrice, dussehraPs5Price, offerExtensionPrice } from "./dussehra-offer";
+import { describe, expect, it } from "vitest";
+import { isTheatreFreeTier, theatreFreeHourApplies, dussehraExperiencePrice, dussehraPs5Price, offerExtensionPrice } from "./dussehra-offer";
 import { complimentaryAllowance } from "./complimentary";
 
 // Normal PS5 1-player ladder: 1h ₹200, 2h ₹300, +₹150/h after.
