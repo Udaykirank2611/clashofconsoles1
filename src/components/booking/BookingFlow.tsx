@@ -142,7 +142,10 @@ import {
   dussehraPreviewTime,
   dussehraPs5Price,
   isDussehraOfferDate,
+  isTheatreFreeTier,
+  theatreFreeHourApplies,
 } from "@/lib/booking/dussehra-offer";
+import { DiwaliCrackers } from "./DiwaliCrackers";
 
 const STEPS = ["Branch", "Gaming", "Food", "Checkout"] as const;
 
@@ -577,8 +580,11 @@ export function BookingFlow() {
 
   /** Base packages exclude the "extra hour" add-on row. */
   const baseTiersFor = useCallback(
-    (id: string | null | undefined) => ratesForStation(id).filter((r) => !r.is_extra_hour),
-    [ratesForStation],
+    (id: string | null | undefined) =>
+      ratesForStation(id).filter(
+        (r) => !r.is_extra_hour && (!isTheatreFreeTier(r) || isDussehraOfferDate(date)),
+      ),
+    [ratesForStation, date],
   );
   const extraHourRateFor = useCallback(
     (id: string | null | undefined) => ratesForStation(id).find((r) => r.is_extra_hour) ?? null,
@@ -1410,6 +1416,7 @@ export function BookingFlow() {
             stationType: e.station!.station_type,
             startTime: e.startTime,
             minutes: totalMinutes(e) ?? 0,
+            freeHour: isTheatreFreeTier(stationRates.find((r) => r.id === e.rateId)),
           })),
       });
   const freeMenu = useMemo(() => menu.filter((m) => isComplimentaryItem(m)), [menu]);
@@ -1507,6 +1514,18 @@ export function BookingFlow() {
         return {
           selector: "#gaming-extras",
           message: "Complete the experience you selected — pick a start time and duration.",
+        };
+      if (
+        selectedExtras.some(
+          (e) =>
+            e.startTime &&
+            isTheatreFreeTier(stationRates.find((r) => r.id === e.rateId)) &&
+            !theatreFreeHourApplies(date, e.startTime),
+        )
+      )
+        return {
+          selector: "#gaming-extras",
+          message: "The free Private Theatre hour must start between 10 AM and 3 PM. Pick an earlier time or a paid package.",
         };
       if (appliedPass && !consoleReady && !(comboBalances && selectedExtras.length))
         return {
@@ -1640,6 +1659,14 @@ export function BookingFlow() {
         {/* ---------------- STEP 1 · BRANCH ---------------- */}
         {step === 0 ? (
           <section id="branch-step" className="space-y-8">
+            {isDussehraOfferDate(date) ? (
+              <>
+                <DiwaliCrackers />
+                <p className="text-center text-sm font-black uppercase tracking-[0.3em] text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.7)]">
+                  ✨ Diwali Special ✨
+                </p>
+              </>
+            ) : null}
 
             <StepHead
               title="Choose your arena"

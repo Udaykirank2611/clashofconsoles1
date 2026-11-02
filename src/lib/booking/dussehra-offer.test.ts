@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dussehraExperiencePrice, dussehraPs5Price, offerExtensionPrice } from "./dussehra-offer";
+import { isTheatreFreeTier, theatreFreeHourApplies, dussehraExperiencePrice, dussehraPs5Price, offerExtensionPrice } from "./dussehra-offer";
 import { complimentaryAllowance } from "./complimentary";
 
 // Normal PS5 1-player ladder: 1h ₹200, 2h ₹300, +₹150/h after.
@@ -38,10 +38,13 @@ describe("Diwali experiences", () => {
     expect(dussehraExperiencePrice(D, "11:00:00", "vr", 60)).toBe(250);
     expect(dussehraExperiencePrice(D, "11:00:00", "snooker", 60)).toBe(150);
   });
-  it("private theatre: first hour free inside offer time", () => {
+  it("private theatre: paid packages keep normal price; free hour is its own option", () => {
     const t = { fullPrice: 999, freeHourValue: 500 };
-    expect(dussehraExperiencePrice(D, "14:00:00", "private_theatre", 120, null, undefined, t)).toBe(499);
-    expect(dussehraExperiencePrice(D, "15:30:00", "private_theatre", 120, null, undefined, t)).toBeNull();
+    expect(dussehraExperiencePrice(D, "14:00:00", "private_theatre", 120, null, undefined, t)).toBeNull();
+    expect(isTheatreFreeTier({ price: 0, duration_minutes: 60 })).toBe(true);
+    expect(isTheatreFreeTier({ price: 999, duration_minutes: 120 })).toBe(false);
+    expect(theatreFreeHourApplies(D, "15:00:00")).toBe(true);
+    expect(theatreFreeHourApplies(D, "15:30:00")).toBe(false);
   });
 });
 
@@ -60,7 +63,7 @@ describe("Complimentary items", () => {
       complimentaryAllowance({
         date: D,
         sessionMinutes: 0,
-        extras: [{ stationType: "private_theatre", startTime: "12:00:00", minutes: 120 }],
+        extras: [{ stationType: "private_theatre", startTime: "12:00:00", minutes: 120, freeHour: true }],
       }),
     ).toBe(1);
   });

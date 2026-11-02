@@ -11,6 +11,10 @@ import {
   type LoyaltyCustomer,
 } from "@/lib/loyalty.functions";
 import { Field } from "./ui";
+import { DiwaliCrackers } from "./DiwaliCrackers";
+import { isDussehraOfferDate } from "@/lib/booking/dussehra-offer";
+
+const todayIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 
 /**
  * First step of every booking: the phone number.
@@ -79,6 +83,14 @@ export function PhoneGate({
 
   return (
     <div className="mx-auto max-w-lg">
+      {isDussehraOfferDate(todayIndia()) ? (
+        <>
+          <DiwaliCrackers />
+          <p className="mb-4 text-center text-sm font-black uppercase tracking-[0.3em] text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.7)]">
+            ✨ Diwali Special ✨
+          </p>
+        </>
+      ) : null}
       <div className="rounded-3xl border border-border bg-surface/60 p-7 backdrop-blur-2xl sm:p-9">
         <span className="inline-flex items-center gap-2 rounded-full border border-cyan/35 bg-cyan/10 px-3.5 py-1.5 text-[0.58rem] font-semibold uppercase tracking-[0.24em] text-cyan">
           <Phone className="size-3.5" /> Step 1 · Your number

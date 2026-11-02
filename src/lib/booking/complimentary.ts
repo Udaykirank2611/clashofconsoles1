@@ -11,6 +11,8 @@ export interface ComplimentaryLine {
   stationType: string;
   startTime: string | null;
   minutes: number;
+  /** True when this is the free private-theatre hour option. */
+  freeHour?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export function complimentaryAllowance(input: {
   let hours = Math.floor(Math.max(0, input.sessionMinutes) / 60);
   for (const e of input.extras) {
     let h = Math.floor(Math.max(0, e.minutes) / 60);
-    if (e.stationType === "private_theatre" && e.startTime && h > 0 && theatreFreeHourApplies(input.date, e.startTime))
+    if (e.freeHour && e.startTime && h > 0 && theatreFreeHourApplies(input.date, e.startTime))
       h -= 1;
     hours += h;
   }
