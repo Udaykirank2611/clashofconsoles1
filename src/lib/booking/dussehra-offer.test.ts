@@ -63,7 +63,7 @@ describe("Complimentary items", () => {
       complimentaryAllowance({
         date: D,
         sessionMinutes: 0,
-        extras: [{ stationType: "private_theatre", startTime: "12:00:00", minutes: 120 }],
+        extras: [{ stationType: "private_theatre", startTime: "12:00:00", minutes: 120, freeHour: true }],
       }),
     ).toBe(1);
   });
