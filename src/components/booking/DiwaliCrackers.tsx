@@ -26,7 +26,7 @@ export function DiwaliCrackers() {
     const burst = () => {
       const x = canvas.width * (0.15 + Math.random() * 0.7);
       const y = canvas.height * (0.12 + Math.random() * 0.35);
-      const color = colors[Math.floor(Math.random() * colors.length)];
+      const color = colors[Math.floor(Math.random() * colors.length)] ?? "#ffd166";
       for (let i = 0; i < 60; i++) {
         const a = (Math.PI * 2 * i) / 60;
         const s = 1.5 + Math.random() * 3;
