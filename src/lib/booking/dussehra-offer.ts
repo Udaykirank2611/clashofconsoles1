@@ -145,10 +145,9 @@ export function dussehraExperiencePrice(
   void rateLabel;
   const hourly = OFFER_HOURLY_BY_TYPE[stationType];
   if (hourly !== undefined) return blend(date, startTime, durationMinutes, hourly, normalPrice);
-  if (stationType === "private_theatre") {
-    if (!theatre || durationMinutes < 60 || !theatreFreeHourApplies(date, startTime)) return null;
-    return Math.max(0, Math.round(theatre.fullPrice - theatre.freeHourValue));
-  }
+  // Private theatre: the free hour is its own "1 hour free" rate option, so
+  // the paid packages keep their normal price.
+  void theatre;
   return null;
 }
 
@@ -185,4 +184,9 @@ export function offerExtensionPrice(
 export function offerHourlyFor(stationType: string, players: number) {
   if (stationType === "console") return PS5_HOURLY_BY_PLAYERS[players] ?? null;
   return OFFER_HOURLY_BY_TYPE[stationType as StationType] ?? null;
+}
+
+/** The Diwali "1 hour free" private-theatre option (a ₹0, 60-minute base rate). */
+export function isTheatreFreeTier(rate: { price: number | string; duration_minutes: number | string; is_extra_hour?: boolean } | null | undefined) {
+  return Boolean(rate && !rate.is_extra_hour && Number(rate.price) === 0 && Number(rate.duration_minutes) === 60);
 }
