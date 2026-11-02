@@ -145,6 +145,7 @@ import {
   isTheatreFreeTier,
   theatreFreeHourApplies,
 } from "@/lib/booking/dussehra-offer";
+import { DiwaliCrackers } from "./DiwaliCrackers";
 
 const STEPS = ["Branch", "Gaming", "Food", "Checkout"] as const;
 
@@ -1658,6 +1659,14 @@ export function BookingFlow() {
         {/* ---------------- STEP 1 · BRANCH ---------------- */}
         {step === 0 ? (
           <section id="branch-step" className="space-y-8">
+            {isDussehraOfferDate(date) ? (
+              <>
+                <DiwaliCrackers />
+                <p className="text-center text-sm font-black uppercase tracking-[0.3em] text-amber-300 drop-shadow-[0_0_12px_rgba(251,191,36,0.7)]">
+                  ✨ Diwali Special ✨
+                </p>
+              </>
+            ) : null}
 
             <StepHead
               title="Choose your arena"
