@@ -337,6 +337,13 @@ export function BookingFlow() {
   const [useReward, setUseReward] = useState(false);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [date, setDate] = useState(() => toDateKey(new Date()));
+  /* Re-render every minute so offer/non-offer price previews follow the live clock. */
+  const [, setClockTick] = useState(0);
+  useEffect(() => {
+    setClockTick((n) => n + 1);
+    const id = window.setInterval(() => setClockTick((n) => n + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const [stationId, setStationId] = useState<string | null>(null);
   const [players, setPlayers] = useState<number | null>(null);
   const [startTime, setStartTime] = useState<string | null>(null);
@@ -2292,7 +2299,9 @@ export function BookingFlow() {
                 const priceFor = (minutes: number) => {
                   const pricingTime = dussehraPreviewTime(date, curStart);
                   return isConsole
-                    ? rateFor(rates, players ?? 2, minutes)
+                    ? ((pricingTime
+                        ? dussehraPs5Price(date, pricingTime, players ?? 2, minutes, (n) => rateFor(rates, players ?? 2, n))
+                        : null) ?? rateFor(rates, players ?? 2, minutes))
                     : currentTier
                       ? ((pricingTime
                           ? dussehraExperiencePrice(
@@ -2563,7 +2572,12 @@ export function BookingFlow() {
                                 <Chip key={p} selected={players === p} onClick={() => setPlayers(p)}>
                                   {p} {p === 1 ? "Player" : "Players"}
                                   <span className="ml-2 text-[0.65rem] font-bold text-muted-foreground">
-                                    {inr(rateFor(rates, p, 60))}/hr
+                                    {inr(
+                                      (() => {
+                                        const t = dussehraPreviewTime(date, curStart);
+                                        return (t ? dussehraPs5Price(date, t, p, 60) : null) ?? rateFor(rates, p, 60);
+                                      })(),
+                                    )}/hr
                                   </span>
                                 </Chip>
                               ))}
@@ -2637,7 +2651,9 @@ export function BookingFlow() {
 
             {freeAllowance > 0 && freeMenu.length ? (
               <div className="rounded-3xl border border-cyan/40 bg-cyan/5 p-5 backdrop-blur-xl">
-                <h3 className="text-lg font-black">Choose your complimentary items</h3>
+                <h3 className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-1.5 text-lg font-black uppercase tracking-wide text-accent-foreground ring-2 ring-cyan shadow-[0_0_28px_-4px_var(--accent)] animate-pulse sm:text-xl">
+                  🎁 Choose your complimentary items
+                </h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Your booking includes {freeAllowance} free item{freeAllowance === 1 ? "" : "s"} — one mocktail or
                   Peri Peri French Fries for every hour you play. Picked {freeNone ? 0 : freePicked} of {freeAllowance}.
