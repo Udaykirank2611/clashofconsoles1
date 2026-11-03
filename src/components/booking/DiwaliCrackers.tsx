@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import crackersSound from "@/assets/diwali-crackers.mp3";
 
 /** Festive firecracker bursts over the booking start page (Diwali special). */
 export function DiwaliCrackers() {
@@ -9,6 +10,17 @@ export function DiwaliCrackers() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Crackers sound plays with the bursts; browsers may wait for the first tap.
+    const audio = new Audio(crackersSound);
+    audio.volume = 0.6;
+    let soundDone = false;
+    const playSound = () => {
+      if (soundDone) return;
+      audio.play().then(() => (soundDone = true)).catch(() => {});
+    };
+    playSound();
+    window.addEventListener("pointerdown", playSound, { once: true });
 
     const colors = ["#ffd166", "#ff7b00", "#ff4d6d", "#f72585", "#4cc9f0", "#fff3b0"];
     type P = { x: number; y: number; vx: number; vy: number; life: number; color: string };
@@ -60,6 +72,8 @@ export function DiwaliCrackers() {
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("pointerdown", playSound);
+      audio.pause();
       window.removeEventListener("resize", resize);
     };
   }, []);

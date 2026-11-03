@@ -11,6 +11,7 @@ import { listCustomers, updateBookingExtraHours } from "@/lib/admin.functions";
 import { hoursLabel } from "@/lib/passes";
 import { approveBookingPayment, completeBookingWithSplit, extendBookingSession, quoteExtension } from "@/lib/booking-admin.functions";
 import { AddFoodDialog } from "./AddFoodDialog";
+import { ComplimentaryDialog } from "./ComplimentaryDialog";
 import { bookingSummaryLine, bookingWindow, printBookingReceipt } from "./receipt";
 import { cn } from "@/lib/utils";
 import { renderTemplate, useMessageTemplates, type TemplateKey } from "@/lib/message-templates";
@@ -198,6 +199,8 @@ export function BookingsPanel({
     newTotal: number;
     pass?: { code: string; before: number | null; after: number | null; enough: boolean } | undefined;
   } | null>(null);
+  /** Offer-hour extension waiting for the complimentary picks. */
+  const [freePick, setFreePick] = useState<{ booking: AdminBooking; allowance: number } | null>(null);
   const extendSession = useServerFn(extendBookingSession);
   const getQuote = useServerFn(quoteExtension);
   const approvePayment = useServerFn(approveBookingPayment);
@@ -241,6 +244,7 @@ export function BookingsPanel({
       setExtendChoice(null);
       toast.success(res.message ?? "Session extended.");
       onChanged();
+      if (res.complimentary && res.complimentary > 0) setFreePick({ booking: b, allowance: res.complimentary });
       return;
     }
     if (res.conflict) {
@@ -886,6 +890,16 @@ export function BookingsPanel({
           booking={addingFood}
           menu={menu}
           onClose={() => setAddingFood(null)}
+          onSaved={onChanged}
+        />
+      ) : null}
+
+      {freePick ? (
+        <ComplimentaryDialog
+          booking={freePick.booking}
+          allowance={freePick.allowance}
+          menu={menu}
+          onClose={() => setFreePick(null)}
           onSaved={onChanged}
         />
       ) : null}

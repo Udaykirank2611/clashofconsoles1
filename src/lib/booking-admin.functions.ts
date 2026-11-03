@@ -477,6 +477,8 @@ export interface ExtendResult extends AdminMoveResult {
   /** Other consoles that are free for the requested extra window. */
   alternatives?: { id: string; name: string; price: number }[];
   window?: { start: string; end: string };
+  /** Complimentary items earned by this extension (offer-hour extensions only). */
+  complimentary?: number;
 }
 
 /**
@@ -701,9 +703,14 @@ export const extendBookingSession = createServerFn({ method: "POST" })
 
     const { recomputeBookingTotals } = await import("@/lib/booking-admin.server");
     await recomputeBookingTotals(data.bookingId);
+    const { extensionComplimentary } = await import("@/lib/booking/complimentary");
     return {
       ok: true,
       message: `Extended to ${clock(end).slice(0, 5)} on ${station?.name ?? "the same console"}.${passNote}`,
+      complimentary:
+        booking.booking_type === "group"
+          ? 0
+          : extensionComplimentary(String(booking.booking_date), start, end),
     };
   });
 
@@ -814,3 +821,55 @@ export const quoteExtension = createServerFn({ method: "POST" })
       };
     },
   );
+
+/** Saves the complimentary picks chosen after an offer-hour extension (always ₹0). */
+export const addComplimentaryToBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) =>
+    z
+      .object({
+        bookingId: z.string().uuid(),
+        items: z
+          .array(z.object({ menuItemId: z.string().uuid(), quantity: z.number().int().min(1).max(6) }))
+          .max(10),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }): Promise<AdminMoveResult> => {
+    const { data: booking } = await context.supabase
+      .from("bookings")
+      .select("id, branch_id, booking_type")
+      .eq("id", data.bookingId)
+      .maybeSingle();
+    if (!booking) return { ok: false, message: "You cannot edit this booking." };
+    if (!data.items.length) return { ok: true };
+    if (booking.booking_type === "group")
+      return { ok: false, message: "Party bookings do not get complimentary items." };
+    const picked = data.items.reduce((n, i) => n + i.quantity, 0);
+    if (picked > 6) return { ok: false, message: "Too many complimentary items." };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { isComplimentaryItem } = await import("@/lib/booking/complimentary");
+    const { data: menu } = await supabaseAdmin
+      .from("menu_items")
+      .select("id, name, category")
+      .eq("branch_id", booking.branch_id)
+      .in("id", data.items.map((i) => i.menuItemId));
+    const rows = [];
+    for (const i of data.items) {
+      const item = (menu ?? []).find((m) => m.id === i.menuItemId);
+      if (!item || !isComplimentaryItem(item))
+        return { ok: false, message: "One of those items is not a complimentary choice." };
+      rows.push({
+        booking_id: data.bookingId,
+        kind: "food" as const,
+        menu_item_id: item.id,
+        label: `Complimentary · ${item.name}`,
+        unit_price: 0,
+        quantity: i.quantity,
+        line_total: 0,
+      });
+    }
+    const { error } = await supabaseAdmin.from("booking_items").insert(rows);
+    if (error) return { ok: false, message: error.message };
+    return { ok: true, message: "Complimentary items saved." };
+  });

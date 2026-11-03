@@ -1,4 +1,7 @@
-import { isDussehraOfferDate, theatreFreeHourApplies } from "./dussehra-offer";
+import {
+  DUSSEHRA_OFFER_END_MINUTES,
+  DUSSEHRA_OFFER_START_MINUTES,
+  isDussehraOfferDate, theatreFreeHourApplies } from "./dussehra-offer";
 
 /** Every mocktail on the menu plus Peri Peri French Fries can be picked for free. */
 export function isComplimentaryItem(item: { name: string; category: string }) {
@@ -33,4 +36,12 @@ export function complimentaryAllowance(input: {
     hours += h;
   }
   return hours;
+}
+
+/** Free items earned by an extension: one per full extended hour inside 10 AM–4 PM on offer dates. */
+export function extensionComplimentary(date: string, startMinutes: number, endMinutes: number) {
+  if (!isDussehraOfferDate(date)) return 0;
+  const overlap =
+    Math.min(endMinutes, DUSSEHRA_OFFER_END_MINUTES) - Math.max(startMinutes, DUSSEHRA_OFFER_START_MINUTES);
+  return Math.max(0, Math.floor(overlap / 60));
 }
