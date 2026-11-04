@@ -704,11 +704,13 @@ export const extendBookingSession = createServerFn({ method: "POST" })
     const { recomputeBookingTotals } = await import("@/lib/booking-admin.server");
     await recomputeBookingTotals(data.bookingId);
     const { extensionComplimentary } = await import("@/lib/booking/complimentary");
+    // A membership or pass is the deal — those bookings earn no free items.
+    const passFunded = Boolean(passId) || (await bookingBoughtPass(data.bookingId));
     return {
       ok: true,
       message: `Extended to ${clock(end).slice(0, 5)} on ${station?.name ?? "the same console"}.${passNote}`,
       complimentary:
-        booking.booking_type === "group"
+        booking.booking_type === "group" || passFunded
           ? 0
           : extensionComplimentary(String(booking.booking_date), start, end),
     };
@@ -838,13 +840,18 @@ export const addComplimentaryToBooking = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<AdminMoveResult> => {
     const { data: booking } = await context.supabase
       .from("bookings")
-      .select("id, branch_id, booking_type")
+      .select("id, branch_id, booking_type, pass_id")
       .eq("id", data.bookingId)
       .maybeSingle();
     if (!booking) return { ok: false, message: "You cannot edit this booking." };
     if (!data.items.length) return { ok: true };
     if (booking.booking_type === "group")
       return { ok: false, message: "Party bookings do not get complimentary items." };
+    if (booking.pass_id || (await bookingBoughtPass(data.bookingId)))
+      return {
+        ok: false,
+        message: "Bookings made with a membership or pass do not get complimentary items.",
+      };
     const picked = data.items.reduce((n, i) => n + i.quantity, 0);
     if (picked > 6) return { ok: false, message: "Too many complimentary items." };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -873,3 +880,20 @@ export const addComplimentaryToBooking = createServerFn({ method: "POST" })
     if (error) return { ok: false, message: error.message };
     return { ok: true, message: "Complimentary items saved." };
   });
+
+/**
+ * True when the booking bought a membership / combo / unlimited pass: those
+ * lines are addons with no station and no menu item attached.
+ */
+async function bookingBoughtPass(bookingId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
+    .from("booking_items")
+    .select("id")
+    .eq("booking_id", bookingId)
+    .eq("kind", "addon")
+    .is("station_id", null)
+    .is("menu_item_id", null)
+    .limit(1);
+  return Boolean(data?.length);
+}
