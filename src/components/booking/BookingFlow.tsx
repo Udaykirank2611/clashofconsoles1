@@ -1412,10 +1412,14 @@ export function BookingFlow() {
   const [freeQty, setFreeQty] = useState<Record<string, number>>({});
   const [freeNone, setFreeNone] = useState(false);
   const [freeConfirm, setFreeConfirm] = useState<null | "none" | "less">(null);
-  const freeAllowance = isGroup
-    ? 0
-    : complimentaryAllowance({
-        date,
+  /* A membership or pass is the deal — those bookings earn no free items. */
+  const membershipOrPassBooking = Boolean(appliedPass) || passLines.length > 0;
+  const freeAllowance =
+    isGroup || membershipOrPassBooking
+      ? 0
+      : complimentaryAllowance({
+          date,
+          passUsed: membershipOrPassBooking,
         sessionMinutes: startTime && durationMinutes ? durationMinutes : 0,
         extras: selectedExtras
           .filter((e) => e.startTime && e.durationMinutes)
