@@ -67,4 +67,14 @@ describe("Complimentary items", () => {
       }),
     ).toBe(1);
   });
+  it("a booking made with a membership or pass earns no free item", () => {
+    expect(
+      complimentaryAllowance({
+        date: D,
+        sessionMinutes: 120,
+        extras: [{ stationType: "vr", startTime: "16:00:00", minutes: 60 }],
+        passUsed: true,
+      }),
+    ).toBe(0);
+  });
 });

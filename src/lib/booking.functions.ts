@@ -1032,7 +1032,9 @@ export const createBooking = createServerFn({ method: "POST" })
     }
 
     // Complimentary picks: validated and capped server-side, always ₹0.
-    const freeRequested = isGroup ? [] : (data.freeItems ?? []);
+    // Party bookings and membership / pass bookings never qualify.
+    const membershipOrPassBooking = Boolean(data.passCode) || (data.passes ?? []).length > 0;
+    const freeRequested = isGroup || membershipOrPassBooking ? [] : (data.freeItems ?? []);
     if (freeRequested.length) {
       const allowed = complimentaryAllowance({
         date: data.date,

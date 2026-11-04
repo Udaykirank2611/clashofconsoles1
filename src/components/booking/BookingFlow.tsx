@@ -1412,10 +1412,14 @@ export function BookingFlow() {
   const [freeQty, setFreeQty] = useState<Record<string, number>>({});
   const [freeNone, setFreeNone] = useState(false);
   const [freeConfirm, setFreeConfirm] = useState<null | "none" | "less">(null);
-  const freeAllowance = isGroup
-    ? 0
-    : complimentaryAllowance({
-        date,
+  /* A membership or pass is the deal — those bookings earn no free items. */
+  const membershipOrPassBooking = Boolean(appliedPass) || passLines.length > 0;
+  const freeAllowance =
+    isGroup || membershipOrPassBooking
+      ? 0
+      : complimentaryAllowance({
+          date,
+          passUsed: membershipOrPassBooking,
         sessionMinutes: startTime && durationMinutes ? durationMinutes : 0,
         extras: selectedExtras
           .filter((e) => e.startTime && e.durationMinutes)
@@ -2651,7 +2655,7 @@ export function BookingFlow() {
 
             {freeAllowance > 0 && freeMenu.length ? (
               <div className="rounded-3xl border border-cyan/40 bg-cyan/5 p-5 backdrop-blur-xl">
-                <h3 className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-1.5 text-lg font-black uppercase tracking-wide text-accent-foreground ring-2 ring-cyan shadow-[0_0_28px_-4px_var(--accent)] animate-pulse sm:text-xl">
+                <h3 className="mx-auto flex w-fit items-center gap-2 rounded-full bg-accent px-3 py-1 text-xs font-black uppercase tracking-wide text-accent-foreground ring-2 ring-cyan shadow-[0_0_24px_-6px_var(--accent)] animate-pulse sm:text-sm">
                   🎁 Choose your complimentary items
                 </h3>
                 <p className="mt-1 text-sm text-muted-foreground">

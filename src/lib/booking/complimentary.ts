@@ -20,13 +20,17 @@ export interface ComplimentaryLine {
 
 /**
  * One complimentary mocktail or Peri Peri fries per booked hour (any game)
- * during the festival offer dates. The free private-theatre hour earns nothing.
+ * during the festival offer dates. The free private-theatre hour earns nothing,
+ * and bookings made with a membership or pass earn nothing at all.
  */
 export function complimentaryAllowance(input: {
   date: string;
   sessionMinutes: number;
   extras: ComplimentaryLine[];
+  /** True when a membership / pass covered this booking. */
+  passUsed?: boolean;
 }) {
+  if (input.passUsed) return 0;
   if (!isDussehraOfferDate(input.date)) return 0;
   let hours = Math.floor(Math.max(0, input.sessionMinutes) / 60);
   for (const e of input.extras) {
