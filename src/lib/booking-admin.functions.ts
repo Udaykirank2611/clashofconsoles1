@@ -134,7 +134,20 @@ export const moveBooking = createServerFn({ method: "POST" })
       .eq("id", data.bookingId);
     if (error) return { ok: false, message: error.message };
     // Keep the ledger, reports and reconciliation in step with the moved slot.
-    const { recomputeBookingTotals } = await import("@/lib/booking-admin.server");
+    const { recomputeBookingTotals, offerAwareSessionPrice } = await import("@/lib/booking-admin.server");
+    if (!booking.pass_id) {
+      const price = await offerAwareSessionPrice(
+        data.stationId,
+        String(booking.branch_id),
+        Number(booking.players ?? 1),
+        data.date,
+        clock(start),
+        duration,
+      );
+      if (price !== null && price !== Number(booking.session_amount ?? 0)) {
+        await supabaseAdmin.from("bookings").update({ session_amount: price }).eq("id", data.bookingId);
+      }
+    }
     await recomputeBookingTotals(data.bookingId);
 
     return { ok: true };
@@ -194,7 +207,7 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
     }
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { extensionPrice, recomputeBookingTotals, stationPriceForMinutes, durationLabel } = await import(
+    const { extensionPrice, recomputeBookingTotals, stationPriceForMinutes, durationLabel, offerAwareSessionPrice } = await import(
       "@/lib/booking-admin.server"
     );
 
@@ -230,7 +243,13 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
       const newMin = end - start;
       const stationId = data.stationId ?? addon.station_id;
       const patch: { start_time: string; end_time: string; station_id: string | null; unit_price?: number; line_total?: number; quantity?: number; extra_hours?: number; extra_hour_price?: number; label?: string } = { start_time: clock(start), end_time: clock(end), station_id: stationId };
-      if (newMin !== oldMin && stationId && !booking.pass_id) {
+      const offerPrice =
+        stationId && !booking.pass_id
+          ? await offerAwareSessionPrice(stationId, String(booking.branch_id), Number(booking.players ?? 1), data.date, clock(start), newMin)
+          : null;
+      if (offerPrice !== null) {
+        Object.assign(patch, { unit_price: offerPrice, line_total: offerPrice, quantity: 1, extra_hours: 0, extra_hour_price: 0, label: `${String(addon.label).split(" · ")[0]} · ${durationLabel(newMin)}` });
+      } else if (newMin !== oldMin && stationId && !booking.pass_id) {
         const price = await stationPriceForMinutes(stationId, newMin);
         if (price !== null) {
           const base = String(addon.label).split(" · ")[0];
@@ -256,7 +275,13 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
         ? toMinutes(String(booking.end_time)) - toMinutes(String(booking.start_time))
         : 0;
     const newMinutes = start !== null && end !== null ? end - start : 0;
-    if (oldMinutes > 0 && newMinutes > 0 && newMinutes !== oldMinutes && !booking.pass_id) {
+    const offerSession =
+      newMinutes > 0 && start !== null && !booking.pass_id
+        ? await offerAwareSessionPrice(data.stationId, String(booking.branch_id), Number(booking.players ?? 1), data.date, clock(start), newMinutes)
+        : null;
+    if (offerSession !== null) {
+      await supabaseAdmin.from("bookings").update({ session_amount: offerSession }).eq("id", data.bookingId);
+    } else if (oldMinutes > 0 && newMinutes > 0 && newMinutes !== oldMinutes && !booking.pass_id) {
       const players = Number(booking.players ?? 1);
       const branch = String(booking.branch_id);
       const slab = data.stationId ? await stationPriceForMinutes(data.stationId, newMinutes) : null;
