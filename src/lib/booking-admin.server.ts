@@ -312,3 +312,36 @@ export async function offerAdjustedExtensionPrice(
   const price = offerExtensionPrice(date, sessionStart, already, minutes, hourly, (m) => ladder.get(m) ?? null);
   return price === null ? normalPrice : price;
 }
+
+/**
+ * Full session price for a slot, applying the festival offer hour by hour
+ * (hours inside 10 AM–4 PM get the offer rate, the rest the normal ladder).
+ * Returns null for services without an hourly offer rate (e.g. theatre), so
+ * callers keep their existing price.
+ */
+export async function offerAwareSessionPrice(
+  stationId: string | null,
+  branchId: string,
+  players: number,
+  date: string,
+  startClock: string,
+  minutes: number,
+): Promise<number | null> {
+  if (minutes <= 0) return null;
+  const { offerHourlyFor } = await import("@/lib/booking/dussehra-offer");
+  let type = "console";
+  if (stationId) {
+    const { data: st } = await supabaseAdmin.from("gaming_stations").select("station_type").eq("id", stationId).maybeSingle();
+    type = st?.station_type ?? "console";
+  }
+  const p = Math.min(4, Math.max(1, Math.round(players || 1)));
+  if (offerHourlyFor(type, p) === null) return null;
+  const normal =
+    type === "console"
+      ? await priceForMinutes(branchId, p, minutes)
+      : stationId
+        ? await stationPriceForMinutes(stationId, minutes)
+        : null;
+  if (normal === null) return null;
+  return offerAdjustedExtensionPrice(stationId, p, date, startClock, minutes, normal, branchId, 0);
+}
