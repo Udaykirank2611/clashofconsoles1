@@ -24,6 +24,7 @@ import { useSiteContent } from "@/lib/site-content";
 import { FAQS } from "@/components/site/Sections";
 import { PRIMARY_PHONE, SECONDARY_PHONE } from "@/lib/contact";
 import { DussehraOfferPopup } from "@/components/site/DussehraOfferPopup";
+import { GtaCountdownSection } from "@/components/site/GtaCountdown";
 
 const TITLE = "Clash of Consoles — Gaming Cafe in Hyderabad";
 const DESC =

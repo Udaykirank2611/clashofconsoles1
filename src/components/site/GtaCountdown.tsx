@@ -95,7 +95,7 @@ export function GtaCountdownBanner({ className = "" }: { className?: string }) {
   );
 }
 
-/** Home-page countdown card shown at the very top of the hero, above the logo and Book Now. */
+/** Standalone home-page GTA VI launch section above Live Availability. */
 export function GtaCountdownSection() {
   const t = useCountdown();
   const cells: [number, string][] = [
