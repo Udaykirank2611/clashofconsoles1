@@ -106,13 +106,16 @@ export function Hero() {
 
       <div className="mx-auto w-full max-w-7xl px-6 pb-20 [perspective:1400px]">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <div className="w-full" style={{ animation: "coc-rise 1s .05s both" }}>
+            <GtaCountdownSection />
+          </div>
           <img
             src={logoAsset}
             alt="Clash of Consoles"
             width={520}
             height={520}
             fetchPriority="high"
-            className="w-[min(60vw,20rem)] object-contain drop-shadow-[0_0_60px_rgba(0,200,255,0.35)] sm:w-[min(52vw,22rem)]"
+            className="mt-4 w-[min(58vw,17rem)] object-contain drop-shadow-[0_0_60px_rgba(0,200,255,0.35)] sm:w-[min(44vw,18rem)] lg:w-[min(28vw,13.5rem)]"
             style={{ animation: "coc-rise 1s .15s both" }}
           />
           <a
