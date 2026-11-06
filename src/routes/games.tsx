@@ -95,7 +95,7 @@ function GamesPage() {
     <div className="theme-neon-pink relative min-h-screen bg-background text-foreground">
       <AmbientBackground />
       <Navbar />
-      <main className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-24 pt-32 sm:px-6">
+      <main className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-24 pt-56 sm:px-6 sm:pt-60">
         <Reveal>
           <p className="text-[0.65rem] font-black uppercase tracking-[0.3em] text-primary">
             Games library

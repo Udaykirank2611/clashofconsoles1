@@ -3,7 +3,6 @@ import { Gamepad2 } from "lucide-react";
 import heroImg from "@/assets/hero.jpg";
 import logoAsset from "@/assets/coc-logo.png";
 import { MagneticButton } from "./primitives";
-import { GtaCountdownSection } from "./GtaCountdown";
 import { useSiteMedia } from "@/lib/site-media";
 
 
@@ -43,7 +42,7 @@ export function Hero() {
     <section
       id="home"
       ref={spotRef}
-      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-24 sm:pt-28"
+      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-52 sm:pt-56"
     >
       {isVideo ? (
         <video
@@ -106,9 +105,6 @@ export function Hero() {
 
       <div className="mx-auto w-full max-w-7xl px-6 pb-14 [perspective:1400px] lg:pb-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          <div className="w-full" style={{ animation: "coc-rise 1s .05s both" }}>
-            <GtaCountdownSection />
-          </div>
           <img
             src={logoAsset}
             alt="Clash of Consoles"

@@ -95,7 +95,7 @@ export function GtaCountdownBanner({ className = "" }: { className?: string }) {
   );
 }
 
-/** Home-page countdown card shown at the very top of the hero, above the logo and Book Now. */
+/** Standalone home-page GTA VI launch section above Live Availability. */
 export function GtaCountdownSection() {
   const t = useCountdown();
   const cells: [number, string][] = [
@@ -107,7 +107,7 @@ export function GtaCountdownSection() {
   return (
     <section
       aria-label="GTA VI launch countdown"
-      className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-pink/50 bg-background/60 shadow-[0_24px_70px_-30px_var(--pink)] backdrop-blur-xl"
+      className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border border-pink/50 bg-background/60 shadow-[0_24px_70px_-30px_var(--pink)] backdrop-blur-xl"
     >
       <img
         src={neonCity}
@@ -115,7 +115,7 @@ export function GtaCountdownSection() {
         width={1280}
         height={896}
         loading="lazy"
-        className="h-[9.5rem] w-full object-cover sm:h-[11.5rem]"
+        className="h-64 w-full object-cover sm:h-80 lg:h-96"
       />
       <div
         aria-hidden="true"

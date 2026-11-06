@@ -85,7 +85,7 @@ function MenuPage() {
     <div className="relative">
       <AmbientBackground />
       <Navbar />
-      <main className="pt-32 pb-24 sm:pt-40">
+      <main className="pb-24 pt-56 sm:pt-60">
         <div className="mx-auto max-w-5xl px-6">
           <Link
             to="/"
