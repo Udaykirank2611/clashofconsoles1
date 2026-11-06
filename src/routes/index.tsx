@@ -112,6 +112,10 @@ function Index() {
       <main>
         <Hero />
         <SectionDivider variant="beam" />
+        <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+          <GtaCountdownSection />
+        </div>
+        <SectionDivider variant="beam" />
         <LiveAvailability />
         <SectionDivider variant="angled" />
         <Experiences experiences={content.experiences} branches={content.branches} />

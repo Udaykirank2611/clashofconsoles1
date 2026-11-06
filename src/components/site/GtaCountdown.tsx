@@ -107,7 +107,7 @@ export function GtaCountdownSection() {
   return (
     <section
       aria-label="GTA VI launch countdown"
-      className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-pink/50 bg-background/60 shadow-[0_24px_70px_-30px_var(--pink)] backdrop-blur-xl"
+      className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border border-pink/50 bg-background/60 shadow-[0_24px_70px_-30px_var(--pink)] backdrop-blur-xl"
     >
       <img
         src={neonCity}

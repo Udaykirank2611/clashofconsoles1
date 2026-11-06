@@ -105,9 +105,6 @@ export function Hero() {
 
       <div className="mx-auto w-full max-w-7xl px-6 pb-14 [perspective:1400px] lg:pb-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          <div className="w-full" style={{ animation: "coc-rise 1s .05s both" }}>
-            <GtaCountdownSection />
-          </div>
           <img
             src={logoAsset}
             alt="Clash of Consoles"
