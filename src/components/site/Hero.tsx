@@ -42,7 +42,7 @@ export function Hero() {
     <section
       id="home"
       ref={spotRef}
-      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-24 sm:pt-28"
+      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-52 sm:pt-56"
     >
       {isVideo ? (
         <video

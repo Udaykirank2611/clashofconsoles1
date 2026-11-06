@@ -115,7 +115,7 @@ export function GtaCountdownSection() {
         width={1280}
         height={896}
         loading="lazy"
-        className="h-[9.5rem] w-full object-cover sm:h-[11.5rem]"
+        className="h-64 w-full object-cover sm:h-80 lg:h-96"
       />
       <div
         aria-hidden="true"

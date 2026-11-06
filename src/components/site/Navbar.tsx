@@ -74,6 +74,7 @@ export function Navbar() {
         scrolled ? "py-3" : "py-5",
       )}
     >
+      <GtaCountdownBanner className="mb-2" />
       <nav
         aria-label="Primary"
         className={cn(
