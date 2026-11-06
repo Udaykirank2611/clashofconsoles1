@@ -150,8 +150,8 @@ export function Navbar() {
           </button>
         </div>
       </nav>
-      <GtaCountdownBanner className="mt-2" />
-
+      {/* Home shows its own countdown card at the top of the hero instead. */}
+      {pathname !== "/" && <GtaCountdownBanner className="mt-2" />}
 
       <div
         className={cn(
