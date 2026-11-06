@@ -12,6 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MagneticButton } from "./primitives";
 import logoAsset from "@/assets/coc-logo.png";
+import { GtaCountdownBanner } from "./GtaCountdown";
 
 const LINKS = [
   { label: "Home", href: "/#home", icon: Home },
@@ -147,6 +148,7 @@ export function Navbar() {
           </button>
         </div>
       </nav>
+      <GtaCountdownBanner className="mt-2" />
 
       <div
         className={cn(

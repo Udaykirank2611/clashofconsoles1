@@ -13,6 +13,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Konami } from "@/components/site/Konami";
 import { Toaster } from "@/components/ui/sonner";
+import { useRouterState } from "@tanstack/react-router";
+import { GtaCountdownBanner } from "@/components/site/GtaCountdown";
 
 function NotFoundComponent() {
   return (
@@ -148,9 +150,21 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <TopGtaBanner />
       <Outlet />
       <Toaster position="top-center" />
       <Konami />
     </QueryClientProvider>
+  );
+}
+
+// Pages with the site Navbar already show the banner inside it.
+function TopGtaBanner() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  if (path === "/" || path === "/games" || path === "/menu" || path.startsWith("/admin")) return null;
+  return (
+    <div className="relative z-40 bg-background pt-3 pb-1">
+      <GtaCountdownBanner />
+    </div>
   );
 }

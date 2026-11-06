@@ -3,6 +3,7 @@ import { Gamepad2 } from "lucide-react";
 import heroImg from "@/assets/hero.jpg";
 import logoAsset from "@/assets/coc-logo.png";
 import { MagneticButton } from "./primitives";
+import { GtaCountdownSection } from "./GtaCountdown";
 import { useSiteMedia } from "@/lib/site-media";
 
 
@@ -149,6 +150,7 @@ export function Hero() {
               Explore Experiences
             </MagneticButton>
           </div>
+          <GtaCountdownSection />
 
         </div>
       </div>
