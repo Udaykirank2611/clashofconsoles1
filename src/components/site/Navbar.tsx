@@ -10,6 +10,7 @@ import {
   PhoneCall,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useRouterState } from "@tanstack/react-router";
 import { MagneticButton } from "./primitives";
 import logoAsset from "@/assets/coc-logo.png";
 import { GtaCountdownBanner } from "./GtaCountdown";
@@ -27,6 +28,7 @@ const LINKS = [
 const hashOf = (href: string) => (href.includes("#") ? `#${href.split("#")[1]}` : null);
 
 export function Navbar() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("/#home");
@@ -148,7 +150,8 @@ export function Navbar() {
           </button>
         </div>
       </nav>
-      <GtaCountdownBanner className="mt-2" />
+      {/* Home shows its own countdown card at the top of the hero instead. */}
+      {pathname !== "/" && <GtaCountdownBanner className="mt-2" />}
 
       <div
         className={cn(

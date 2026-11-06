@@ -95,24 +95,64 @@ export function GtaCountdownBanner({ className = "" }: { className?: string }) {
   );
 }
 
-/** Large home-page section shown below the Book Now buttons. */
+/** Home-page countdown card shown at the very top of the hero, above the logo and Book Now. */
 export function GtaCountdownSection() {
+  const t = useCountdown();
+  const cells: [number, string][] = [
+    [t.days, "Days"],
+    [t.hrs, "Hrs"],
+    [t.min, "Min"],
+    [t.sec, "Sec"],
+  ];
   return (
-    <section aria-label="GTA VI launch countdown" className="relative mt-8 w-full overflow-hidden">
+    <section
+      aria-label="GTA VI launch countdown"
+      className="relative w-full max-w-3xl overflow-hidden rounded-3xl border border-pink/50 bg-background/60 shadow-[0_24px_70px_-30px_var(--pink)] backdrop-blur-xl"
+    >
       <img
         src={neonCity}
         alt="Neon city skyline at sunset with palm trees and a sports car"
         width={1280}
         height={896}
         loading="lazy"
-        className="h-[22rem] w-full object-cover sm:h-[28rem] [mask-image:linear-gradient(to_bottom,transparent,black_18%,black_82%,transparent)]"
+        className="h-[9.5rem] w-full object-cover sm:h-[11.5rem]"
       />
-      <div className="absolute inset-x-0 top-6 flex flex-col items-center gap-3 px-4 text-center sm:top-10">
-        <GtaTitle className="text-6xl drop-shadow-[0_4px_20px_rgba(0,0,0,0.6)] sm:text-8xl" />
-        <p className="font-display text-lg font-extrabold uppercase italic text-foreground drop-shadow sm:text-2xl">
-          The countdown begins
-        </p>
-        <DatePill big />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-linear-to-b from-background/75 via-background/35 to-background/85"
+      />
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-4 text-center sm:gap-1.5">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <GtaTitle className="text-3xl drop-shadow-[0_4px_18px_rgba(0,0,0,0.7)] sm:text-4xl" />
+          <span className="text-[0.55rem] font-black uppercase tracking-[0.24em] text-foreground/85 sm:text-xs">
+            Launch
+          </span>
+        </div>
+        {t.released ? (
+          <p className="text-sm font-bold uppercase tracking-widest text-pink sm:text-base">
+            Out now — come play!
+          </p>
+        ) : (
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+            {cells.map(([v, l]) => (
+              <div
+                key={l}
+                className="min-w-14 rounded-xl border border-pink/40 bg-background/70 px-2 py-0.5 text-center sm:min-w-16 sm:px-3"
+              >
+                <div className="font-display text-lg font-extrabold leading-tight text-foreground tabular-nums sm:text-2xl">
+                  {t.ready ? pad(v) : "--"}
+                </div>
+                <div className="text-[0.5rem] font-semibold uppercase tracking-widest text-muted-foreground">{l}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <p className="font-display text-[0.6rem] font-extrabold uppercase italic text-foreground drop-shadow sm:text-xs">
+            The countdown begins
+          </p>
+          <DatePill />
+        </div>
       </div>
     </section>
   );

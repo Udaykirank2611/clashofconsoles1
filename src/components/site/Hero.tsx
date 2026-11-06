@@ -43,7 +43,7 @@ export function Hero() {
     <section
       id="home"
       ref={spotRef}
-      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-28"
+      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-24 sm:pt-28"
     >
       {isVideo ? (
         <video
@@ -104,15 +104,18 @@ export function Hero() {
         className="pointer-events-none absolute -right-8 bottom-24 -z-10 size-48 rotate-12 text-foreground/5 [animation:coc-float_11s_ease-in-out_1s_infinite] sm:size-72"
       />
 
-      <div className="mx-auto w-full max-w-7xl px-6 pb-20 [perspective:1400px]">
+      <div className="mx-auto w-full max-w-7xl px-6 pb-14 [perspective:1400px] lg:pb-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <div className="w-full" style={{ animation: "coc-rise 1s .05s both" }}>
+            <GtaCountdownSection />
+          </div>
           <img
             src={logoAsset}
             alt="Clash of Consoles"
             width={520}
             height={520}
             fetchPriority="high"
-            className="w-[min(60vw,20rem)] object-contain drop-shadow-[0_0_60px_rgba(0,200,255,0.35)] sm:w-[min(52vw,22rem)]"
+            className="mt-4 w-[min(58vw,17rem)] object-contain drop-shadow-[0_0_60px_rgba(0,200,255,0.35)] sm:w-[min(44vw,18rem)] lg:w-[min(28vw,13.5rem)]"
             style={{ animation: "coc-rise 1s .15s both" }}
           />
           <a
@@ -150,8 +153,6 @@ export function Hero() {
               Explore Experiences
             </MagneticButton>
           </div>
-          <GtaCountdownSection />
-
         </div>
       </div>
 
