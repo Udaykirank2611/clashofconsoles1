@@ -149,9 +149,6 @@ export function Navbar() {
           </button>
         </div>
       </nav>
-      {/* Home shows its own countdown card at the top of the hero instead. */}
-      {pathname !== "/" && <GtaCountdownBanner className="mt-2" />}
-
       <div
         className={cn(
           "grid overflow-hidden px-4 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] lg:hidden",
