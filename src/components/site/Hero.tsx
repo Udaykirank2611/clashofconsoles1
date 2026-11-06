@@ -43,7 +43,7 @@ export function Hero() {
     <section
       id="home"
       ref={spotRef}
-      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-28"
+      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-24 sm:pt-28"
     >
       {isVideo ? (
         <video
@@ -104,7 +104,7 @@ export function Hero() {
         className="pointer-events-none absolute -right-8 bottom-24 -z-10 size-48 rotate-12 text-foreground/5 [animation:coc-float_11s_ease-in-out_1s_infinite] sm:size-72"
       />
 
-      <div className="mx-auto w-full max-w-7xl px-6 pb-20 [perspective:1400px]">
+      <div className="mx-auto w-full max-w-7xl px-6 pb-14 [perspective:1400px] lg:pb-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
           <div className="w-full" style={{ animation: "coc-rise 1s .05s both" }}>
             <GtaCountdownSection />
@@ -153,8 +153,6 @@ export function Hero() {
               Explore Experiences
             </MagneticButton>
           </div>
-          <GtaCountdownSection />
-
         </div>
       </div>
 
