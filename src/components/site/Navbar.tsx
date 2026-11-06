@@ -28,6 +28,7 @@ const LINKS = [
 const hashOf = (href: string) => (href.includes("#") ? `#${href.split("#")[1]}` : null);
 
 export function Navbar() {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("/#home");
