@@ -30,7 +30,7 @@ function GtaTitle({ className = "" }: { className?: string }) {
   return (
     <span className={`font-display font-extrabold italic tracking-tight ${className}`}>
       <span className="text-foreground">GTA</span>{" "}
-      <span className="bg-gradient-to-b from-pink to-orange-300 bg-clip-text text-transparent">VI</span>
+      <span className="bg-gradient-to-b from-pink to-primary bg-clip-text text-transparent">VI</span>
     </span>
   );
 }
