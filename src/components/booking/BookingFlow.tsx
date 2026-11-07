@@ -2164,7 +2164,7 @@ export function BookingFlow() {
                     setStationId(null);
                     setStartTime(null);
                     setDurationMinutes(null);
-                    setPlayers(1);
+                    setPlayers(null);
                   }}
                   slotBlocked={gtaSlotBlocked}
                   timeBlocked={(slot, minutes) => {
