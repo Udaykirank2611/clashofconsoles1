@@ -2049,6 +2049,133 @@ export function BookingFlow() {
               </div>
             </div>
 
+            {gtaConsoles.length && (!appliedPass || isGtaPass(appliedPass.pass.passType)) ? (
+              <div id="gaming-gta" className="space-y-3">
+                <div className="relative overflow-hidden rounded-3xl border border-pink/40 shadow-[0_30px_90px_-45px_var(--pink)]">
+                  <img
+                    src={gtaArt}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 size-full object-cover opacity-45"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-linear-to-r from-background/95 via-background/75 to-background/30"
+                  />
+                  <div className="relative p-5 sm:p-6">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-pink/50 bg-pink/15 px-3 py-1 text-[0.55rem] font-black uppercase tracking-[0.22em] text-pink">
+                      <Sparkles className="size-3" aria-hidden="true" /> GTA VI Special Booking
+                    </span>
+                    <h3 className="mt-3 font-display text-2xl font-extrabold italic tracking-tight sm:text-3xl">
+                      <span className="text-foreground">Play GTA</span>{" "}
+                      <span className="bg-linear-to-b from-pink to-primary bg-clip-text text-transparent">VI</span>
+                    </h3>
+                    <p className="mt-1 max-w-xl text-xs text-muted-foreground sm:text-sm">
+                      Available on {gtaConsoles.map((c) => c.name).join(" & ")} · 1 player per console.
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2 text-[0.68rem] font-bold">
+                      <span className="rounded-full border border-border bg-background/70 px-3 py-1.5">
+                        1 Hour · <span className="text-cyan">{inr(GTA_ONE_HOUR)}</span>
+                      </span>
+                      <span className="rounded-full border border-border bg-background/70 px-3 py-1.5">
+                        2 Hours · <span className="text-cyan">{inr(GTA_TWO_HOURS)}</span>
+                      </span>
+                      <span className="rounded-full border border-border bg-background/70 px-3 py-1.5">
+                        Every extra hour · <span className="text-cyan">+{inr(GTA_EXTRA_HOUR)}</span>
+                      </span>
+                      {[GTA_DAY_PASS, GTA_NIGHT_PASS].map((p) => (
+                        <span
+                          key={p.key}
+                          className="rounded-full border border-pink/50 bg-pink/10 px-3 py-1.5"
+                        >
+                          {p.label} {p.window} ·{" "}
+                          <span className="text-muted-foreground line-through">{inr(p.was)}</span>{" "}
+                          <span className="text-pink">{inr(p.price)}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <ConsoleSelect
+                  label="GTA VI Consoles"
+                  image={gtaArt}
+                  consoles={gtaConsoles}
+                  gamesFor={gamesFor}
+                  slots={(() => {
+                    const fixed = gtaFixedPass(durationMinutes);
+                    return gtaOn && fixed ? [fixed.start] : slots;
+                  })()}
+                  durations={
+                    appliedPass
+                      ? GTA_DURATIONS.filter(
+                          (d) =>
+                            !gtaFixedPass(d.minutes) &&
+                            (appliedPass.rules.maxMinutes == null || d.minutes <= appliedPass.rules.maxMinutes),
+                        )
+                      : GTA_DURATIONS
+                  }
+                  priceFor={(m) => gtaSessionPrice(m)}
+                  durationNote={(m) => {
+                    const fixed = gtaFixedPass(m);
+                    return fixed ? `Early bird · was ${inr(fixed.was)}` : null;
+                  }}
+                  players={gtaOn ? 1 : null}
+                  playerOptions={[1]}
+                  playerPrice={() => GTA_ONE_HOUR}
+                  onPlayers={() => setPlayers(1)}
+                  startTime={gtaOn ? startTime : null}
+                  onStartTime={setStartTime}
+                  durationMinutes={gtaOn ? durationMinutes : null}
+                  onDuration={(m) => {
+                    const fixed = gtaFixedPass(m);
+                    const wasFixed = gtaFixedPass(durationMinutes);
+                    setDurationMinutes(m);
+                    setPlayers(1);
+                    if (fixed) {
+                      setStartTime(
+                        stationId && !gtaSlotBlocked(stationId, fixed.start, m) ? fixed.start : null,
+                      );
+                    } else if (wasFixed) {
+                      setStartTime(null);
+                    }
+                  }}
+                  stationId={gtaOn ? stationId : null}
+                  onStation={(id) => {
+                    setStationId(id);
+                    setStartTime(null);
+                    setDurationMinutes(null);
+                    setPlayers(1);
+                  }}
+                  enabled={gtaOn}
+                  onToggle={() => {
+                    if (gtaOn) {
+                      setGtaOn(false);
+                      setStationId(null);
+                      setStartTime(null);
+                      setDurationMinutes(null);
+                      setPlayers(null);
+                      return;
+                    }
+                    setGtaOn(true);
+                    setConsoleOn(false);
+                    setBookingType("single");
+                    setGroupStart(null);
+                    setStationId(null);
+                    setStartTime(null);
+                    setDurationMinutes(null);
+                    setPlayers(1);
+                  }}
+                  slotBlocked={gtaSlotBlocked}
+                  timeBlocked={(slot, minutes) => {
+                    if (isToday && timeToMinutes(slot) + SLOT_GRACE_MINUTES <= nowMinutes) return true;
+                    return !gtaFixedPass(minutes) && timeToMinutes(slot) + minutes > closeMinutes;
+                  }}
+                  extraMinutes={useReward && rewardDurationOk ? rewardMinutes : 0}
+                />
+              </div>
+            ) : null}
+
 
 
             <div className={cn(appliedPass && "hidden")}>
