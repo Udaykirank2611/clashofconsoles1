@@ -14,3 +14,4 @@
 - Transactions and reconciliation read each booking with its embedded ledger relation and paginate until an empty page; fail on read errors so incomplete requests never become false missing-ledger findings.
 
 - Import the logo and promotional poster as bundled PNG assets so deployments do not depend on Lovable-only asset URLs.
+- GTA VI bookings reuse the regular console rows (shared availability) and are priced only from the client-safe `src/lib/booking/gta.ts`, recomputed server-side; the Night Pass is stored as 8 PM–11:59 PM because bookings cannot cross midnight.

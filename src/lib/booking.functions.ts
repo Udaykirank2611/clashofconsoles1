@@ -6,6 +6,16 @@ import type { CouponCategory } from "@/lib/booking/pricing";
 import { rateFor } from "@/lib/booking/config";
 import { dussehraExperiencePrice, dussehraPs5Price, isTheatreFreeTier, OFFER_HOURLY_BY_TYPE, theatreFreeHourApplies } from "@/lib/booking/dussehra-offer";
 import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/complimentary";
+import {
+  GTA_CONSOLES,
+  GTA_HOUR_PASSES,
+  gtaDurationAllowed,
+  gtaFixedPass,
+  gtaGameTitle,
+  gtaPassLabel,
+  gtaSessionPrice,
+  isGtaConsole,
+} from "@/lib/booking/gta";
 import type {
   AvailabilityEntry,
   Branch,
@@ -101,6 +111,22 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
         perks: (o.features ?? []) as string[],
       })),
     ].filter((p) => p.price > 0);
+    // GTA VI hour passes, offered at every branch that has GTA VI consoles.
+    for (const b of (branches.data ?? []) as { id: string; slug: string }[]) {
+      if (!GTA_CONSOLES[b.slug]) continue;
+      for (const g of GTA_HOUR_PASSES)
+        passes.push({
+          id: g.id,
+          branch_id: b.id,
+          kind: "gta",
+          name: `GTA VI Pass · ${g.hours} Hours`,
+          subtitle: `${g.hours} hours of GTA VI play`,
+          price: g.price,
+          validity: `Valid for ${g.days} Days`,
+          badge: "GTA VI",
+          perks: [`${g.hours} hours on GTA VI consoles`, "1 player per booking", "Use across multiple visits"],
+        });
+    }
     return {
       branches: (branches.data ?? []) as unknown as Branch[],
       stations: (stations.data ?? []) as unknown as Station[],
@@ -452,6 +478,8 @@ export const createBooking = createServerFn({ method: "POST" })
         groupMembers: z.number().int().min(1).max(10).optional(),
         groupRateId: uuid.optional(),
         gameTitle: z.string().trim().max(60).optional().or(z.literal("")),
+        /** GTA VI special booking on one of the branch's GTA VI consoles. */
+        gta: z.boolean().optional(),
 
         extras: z
           .array(
@@ -655,6 +683,33 @@ export const createBooking = createServerFn({ method: "POST" })
         return { ok: false, message: "One of the selected experiences is no longer available." };
     }
 
+    /* GTA VI special booking: only the branch's GTA VI consoles, 1 player,
+       hourly sessions or the fixed Day / Night Pass windows. */
+    const isGta = Boolean(data.gta) && !isGroup;
+    const gtaFixed = isGta ? gtaFixedPass(data.durationMinutes) : null;
+    if (isGta) {
+      if (!hasSlot || !station) return { ok: false, message: "Pick a GTA VI console, duration and time." };
+      if (!isGtaConsole(branch.slug, station))
+        return { ok: false, message: "GTA VI is not available on that console. Please pick a GTA VI console." };
+      if (data.players !== 1) return { ok: false, message: "GTA VI sessions are booked for 1 player per console." };
+      if (!gtaDurationAllowed(data.durationMinutes ?? 0, data.startTime ?? ""))
+        return {
+          ok: false,
+          message: gtaFixed
+            ? `The ${gtaFixed.label} starts at ${gtaFixed.window.split(" – ")[0]} only.`
+            : "Pick a valid GTA VI session length.",
+        };
+    }
+    if (pass) {
+      const { isGtaPass } = await import("@/lib/passes");
+      if (isGta && !isGtaPass(pass.pass_type))
+        return { ok: false, message: "GTA VI sessions can be redeemed only with a GTA VI Pass." };
+      if (!isGta && isGtaPass(pass.pass_type))
+        return { ok: false, message: "A GTA VI Pass can only be used for GTA VI sessions." };
+      if (gtaFixed)
+        return { ok: false, message: `A GTA VI Pass cannot be used for the ${gtaFixed.label}. Please pick an hourly session.` };
+    }
+
     // Partial holiday — refuse any slot that overlaps the closed hours.
     if (holidayWindow) {
       const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -788,7 +843,7 @@ export const createBooking = createServerFn({ method: "POST" })
     const loyaltyPhone = normalizePhone(data.customer.phone);
     let rewardId: string | null = null;
     let rewardMinutes = 0;
-    if (data.useReward && hasSlot && (data.durationMinutes ?? 0) >= REWARD_MIN_BOOKING_MINUTES) {
+    if (data.useReward && hasSlot && !gtaFixed && (data.durationMinutes ?? 0) >= REWARD_MIN_BOOKING_MINUTES) {
       const { data: reward } = await db
         .from("rewards")
         .select("id, minutes")
@@ -804,7 +859,7 @@ export const createBooking = createServerFn({ method: "POST" })
       }
     }
     /** Total minutes the station is blocked for: paid time + free reward time. */
-    const slotMinutes = (data.durationMinutes ?? 0) + rewardMinutes;
+    const slotMinutes = gtaFixed ? gtaFixed.blockMinutes : (data.durationMinutes ?? 0) + rewardMinutes;
 
     if (hasSlot && isRangeBusy(busy, data.stationId!, data.startTime!, slotMinutes)) {
       // The paid slot is fine and only the reward extension collides → tell the
@@ -877,6 +932,8 @@ export const createBooking = createServerFn({ method: "POST" })
     }));
     const fullSessionAmount = !hasSlot
       ? 0
+      : isGta
+        ? gtaSessionPrice(data.durationMinutes)
       : (dussehraPs5Price(data.date, data.startTime ?? "", data.players, data.durationMinutes ?? 0, (m) =>
           rateFor(rateRows, data.players, m),
         ) ??
@@ -981,6 +1038,15 @@ export const createBooking = createServerFn({ method: "POST" })
             quantity: p.quantity,
             line_total: unit * p.quantity,
           });
+        } else if (p.id.startsWith("gta:")) {
+          const g = GTA_HOUR_PASSES.find((x) => x.id === p.id);
+          if (!g || !GTA_CONSOLES[String(branch.slug)]) continue;
+          passLines.push({
+            label: gtaPassLabel(g),
+            unit_price: g.price,
+            quantity: p.quantity,
+            line_total: g.price * p.quantity,
+          });
         } else if (p.id.startsWith("offer:")) {
           const oid = p.id.split(":").slice(2).join(":");
           const row = (offers.data ?? []).find((r: any) => r.id === oid);
@@ -1038,7 +1104,8 @@ export const createBooking = createServerFn({ method: "POST" })
     if (freeRequested.length) {
       const allowed = complimentaryAllowance({
         date: data.date,
-        sessionMinutes: hasSlot ? (data.durationMinutes ?? 0) : 0,
+        // GTA VI sessions earn no complimentary items.
+        sessionMinutes: hasSlot && !isGta ? (data.durationMinutes ?? 0) : 0,
         extras: extraLines.map((l) => {
           const st = stations!.find((s) => s.id === l.station_id);
           return {
@@ -1200,7 +1267,7 @@ export const createBooking = createServerFn({ method: "POST" })
             : null,
         reward_minutes: hasSlot ? rewardMinutes : 0,
         players: isGroup ? Math.min(4, data.groupMembers ?? 1) : data.players,
-        game_title: data.gameTitle || null,
+        game_title: isGta ? gtaGameTitle(data.durationMinutes ?? 0) : data.gameTitle || null,
         customer_name: data.customer.fullName,
         customer_phone: data.customer.phone,
         customer_email: data.customer.email || null,

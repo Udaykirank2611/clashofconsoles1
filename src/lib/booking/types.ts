@@ -121,7 +121,7 @@ export const GROUP_PASS_MAX_MEMBERS = 10;
 export interface PassOption {
   id: string;
   branch_id: string;
-  kind: "membership" | "offer";
+  kind: "membership" | "offer" | "gta";
   name: string;
   subtitle: string;
   price: number;

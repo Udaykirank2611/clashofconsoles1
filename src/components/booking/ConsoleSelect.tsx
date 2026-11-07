@@ -183,6 +183,7 @@ export function ConsoleSelect({
   slotBlocked,
   timeBlocked,
   extraMinutes,
+  durationNote,
 }: {
 
   label: string;
@@ -213,6 +214,8 @@ export function ConsoleSelect({
   timeBlocked: (slot: string, minutes: number) => boolean;
   /** Extra free minutes (loyalty reward) that must also fit after the paid slot. */
   extraMinutes?: number;
+  /** Optional small note under a duration's price (e.g. an early-bird saving). */
+  durationNote?: (minutes: number) => string | null;
 }) {
   const minutes = durationMinutes ?? durations[0]?.minutes ?? 60;
   const needed = minutes + (extraMinutes ?? 0);
@@ -393,6 +396,11 @@ export function ConsoleSelect({
                         <span className="mt-0.5 block text-sm font-black text-cyan">
                           {inr(priceFor(d.minutes))}
                         </span>
+                        {durationNote?.(d.minutes) ? (
+                          <span className="mt-0.5 block text-[0.6rem] font-bold text-pink">
+                            {durationNote(d.minutes)}
+                          </span>
+                        ) : null}
                       </button>
                     ))}
                   </div>
