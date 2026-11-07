@@ -2148,6 +2148,7 @@ export type Database = {
         | "membership"
         | "combo"
         | "unlimited"
+        | "gta"
       reward_status: "available" | "used" | "expired"
       station_status: "available" | "maintenance" | "blocked"
       station_type:
@@ -2304,6 +2305,7 @@ export const Constants = {
         "membership",
         "combo",
         "unlimited",
+        "gta",
       ],
       reward_status: ["available", "used", "expired"],
       station_status: ["available", "maintenance", "blocked"],
