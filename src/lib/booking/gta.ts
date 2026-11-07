@@ -1,0 +1,143 @@
+/**
+ * GTA VI special bookings. Client-safe: the booking page shows these prices
+ * and the server recomputes them, so displayed and charged totals match.
+ *
+ * GTA VI runs on a few regular consoles per branch. They are the same physical
+ * consoles as normal PS5 bookings, so availability is always shared.
+ */
+
+/** Consoles that have GTA VI, per branch slug (matched by console name). */
+export const GTA_CONSOLES: Record<string, string[]> = {
+  vanasthalipuram: ["Console 1", "Console 3"],
+  "sheriguda-ibp": ["Console 1", "Console 2"],
+};
+
+export const isGtaConsole = (
+  branchSlug: string | null | undefined,
+  station: { name: string; station_type: string },
+) =>
+  station.station_type === "console" &&
+  (GTA_CONSOLES[branchSlug ?? ""] ?? []).some(
+    (n) => n.toLowerCase() === station.name.trim().toLowerCase(),
+  );
+
+/** Hourly session lengths offered for GTA VI. */
+export const GTA_HOURLY_MINUTES = [60, 120, 180, 240, 300, 360];
+
+export const GTA_ONE_HOUR = 270;
+export const GTA_TWO_HOURS = 450;
+/** Every hour after the first two, and every extension hour. */
+export const GTA_EXTRA_HOUR = 300;
+
+export interface GtaFixedPass {
+  key: "day" | "night";
+  label: string;
+  /** Duration key used by the booking flow. */
+  minutes: number;
+  /** The only start time allowed. */
+  start: string;
+  /** Minutes the console is blocked for on the booking date. */
+  blockMinutes: number;
+  price: number;
+  /** Regular price before the early-bird discount. */
+  was: number;
+  window: string;
+}
+
+export const GTA_DAY_PASS: GtaFixedPass = {
+  key: "day",
+  label: "Day Pass",
+  minutes: 600,
+  start: "10:00:00",
+  blockMinutes: 600,
+  price: 1080,
+  was: 1200,
+  window: "10 AM – 8 PM",
+};
+
+/**
+ * 8 PM to 4 AM. Bookings are stored on one date, so the console is blocked
+ * from 8 PM to 11:59 PM; after midnight the café is otherwise closed.
+ */
+export const GTA_NIGHT_PASS: GtaFixedPass = {
+  key: "night",
+  label: "Night Pass",
+  minutes: 480,
+  start: "20:00:00",
+  blockMinutes: 239,
+  price: 1080,
+  was: 1200,
+  window: "8 PM – 4 AM",
+};
+
+export const GTA_FIXED_PASSES = [GTA_DAY_PASS, GTA_NIGHT_PASS];
+
+export const gtaFixedPass = (minutes: number | null | undefined) =>
+  GTA_FIXED_PASSES.find((p) => p.minutes === minutes) ?? null;
+
+/** Durations shown on the booking page: hourly sessions + Day/Night pass. */
+export const GTA_DURATIONS: { minutes: number; label: string }[] = [
+  ...GTA_HOURLY_MINUTES.map((m) => ({
+    minutes: m,
+    label: `${m / 60} Hour${m > 60 ? "s" : ""}`,
+  })),
+  ...GTA_FIXED_PASSES.map((p) => ({ minutes: p.minutes, label: `${p.label} · ${p.window}` })),
+];
+
+/** Price of an hourly GTA VI session: 1 h ₹270, 2 h ₹450, then +₹300 per hour. */
+export function gtaHourlyPrice(minutes: number) {
+  const hours = Math.max(0, Math.round(minutes / 60));
+  if (hours <= 0) return 0;
+  if (hours === 1) return GTA_ONE_HOUR;
+  return GTA_TWO_HOURS + (hours - 2) * GTA_EXTRA_HOUR;
+}
+
+/** Session price for any GTA VI duration key (hourly, Day Pass or Night Pass). */
+export function gtaSessionPrice(minutes: number | null | undefined): number {
+  if (!minutes) return 0;
+  const fixed = gtaFixedPass(minutes);
+  if (fixed) return fixed.price;
+  return gtaHourlyPrice(minutes);
+}
+
+/** Extension price for a GTA VI booking: ₹300 for every extra hour. */
+export const gtaExtensionPrice = (minutes: number) =>
+  Math.round((Math.max(0, minutes) / 60) * GTA_EXTRA_HOUR);
+
+/** Minutes a GTA VI duration actually blocks on the console. */
+export const gtaBlockMinutes = (minutes: number) => gtaFixedPass(minutes)?.blockMinutes ?? minutes;
+
+/** Is this a valid GTA VI duration + start combination? */
+export function gtaDurationAllowed(minutes: number, start: string) {
+  const fixed = gtaFixedPass(minutes);
+  if (fixed) return start.slice(0, 5) === fixed.start.slice(0, 5);
+  return GTA_HOURLY_MINUTES.includes(minutes);
+}
+
+/** Game title stored on the booking so staff can spot GTA VI sessions. */
+export function gtaGameTitle(minutes: number) {
+  const fixed = gtaFixedPass(minutes);
+  return fixed ? `GTA VI · ${fixed.label} (${fixed.window})` : "GTA VI";
+}
+
+export const isGtaBooking = (gameTitle: string | null | undefined) =>
+  /^gta vi\b/i.test(String(gameTitle ?? "").trim());
+
+/* ---------------- GTA VI hour passes ---------------- */
+
+export interface GtaHourPass {
+  id: string;
+  hours: number;
+  price: number;
+  days: number;
+}
+
+export const GTA_HOUR_PASSES: GtaHourPass[] = [
+  { id: "gta:10", hours: 10, price: 1620, days: 15 },
+  { id: "gta:20", hours: 20, price: 2700, days: 25 },
+  { id: "gta:40", hours: 40, price: 4800, days: 45 },
+  { id: "gta:80", hours: 80, price: 8000, days: 100 },
+];
+
+/** Booking line label; the database reads the hours and days from it. */
+export const gtaPassLabel = (p: GtaHourPass) => `GTA VI Pass · ${p.hours} Hours · ${p.days} Days`;
