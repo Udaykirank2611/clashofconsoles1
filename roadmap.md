@@ -39,3 +39,4 @@
 
 - [x] Switch festival offer to Diwali (2–30 Nov) prices, extensions and popup poster
 - [x] Add complimentary mocktail / peri peri fries picker on the food step
+- [x] Add GTA VI special bookings (shared consoles, hourly/Day/Night pricing, GTA VI hour passes, ₹300 extensions)
