@@ -1,6 +1,6 @@
 /** Client-safe membership pass domain types + rules. No server imports. */
 
-export type PassKind = "bronze" | "silver" | "gold" | "membership" | "combo" | "unlimited";
+export type PassKind = "bronze" | "silver" | "gold" | "membership" | "combo" | "unlimited" | "gta";
 
 /** The three games a Combo Pass covers, each with its own 1-hour balance. */
 export type ComboGame = "console" | "vr" | "driving_simulator";
@@ -62,11 +62,15 @@ export const PASS_TYPE_LABELS: Record<PassKind, string> = {
   membership: "Membership",
   combo: "Combo Offer",
   unlimited: "Unlimited Pass",
+  gta: "GTA VI Pass",
 };
 
 /** Bronze / Silver / Gold memberships only cover PS5 console play. */
 export const isConsoleOnlyPass = (t: PassKind) =>
-  t === "bronze" || t === "silver" || t === "gold" || t === "membership";
+  t === "bronze" || t === "silver" || t === "gold" || t === "membership" || t === "gta";
+
+/** GTA VI passes can only be used for GTA VI console sessions (hourly). */
+export const isGtaPass = (t: PassKind | string) => t === "gta";
 
 /** The Unlimited Pass allows exactly one hour per booking. */
 export const UNLIMITED_MAX_MINUTES = 60;
@@ -76,6 +80,8 @@ export function passRuleNote(p: PassInfo): string {
     return "Combo Pass · Valid Today Only · 1 hour each of PS5 Console, VR Arena and Racing Cockpit. Book them together or one by one, but not at the same time.";
   if (p.passType === "unlimited")
     return "Unlimited Pass · Valid for 30 Days · Maximum 1 Hour per booking. Unlimited bookings allowed during validity.";
+  if (p.passType === "gta")
+    return "GTA VI sessions only · 1 player per booking. Booked hours are deducted from your pass. Not valid for Day or Night Pass.";
   return "PS5 console play only · 1 player per booking. Booked hours are deducted from your pass.";
 }
 
