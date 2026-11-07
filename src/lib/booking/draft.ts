@@ -34,6 +34,8 @@ export interface BookingDraft {
     }
   >;
   consoleOn: boolean;
+  /** GTA VI special booking selected. */
+  gta?: boolean;
   passes: Record<string, number>;
   passesOn: boolean;
   groupMembers: number;
