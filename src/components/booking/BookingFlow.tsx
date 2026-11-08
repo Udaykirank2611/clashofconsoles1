@@ -156,9 +156,15 @@ import {
   gtaFixedPass,
   gtaSessionPrice,
   isGtaConsole,
+  GTA_BOOKING_START,
+  gtaDateAllowed,
 } from "@/lib/booking/gta";
 import { isGtaPass } from "@/lib/passes";
 import gtaArt from "@/assets/neon-city-sunset.jpg";
+import { PassGroup } from "./PassGroup";
+
+/** GTA VI launch day as a local calendar date. */
+const gtaStartDay = new Date(`${GTA_BOOKING_START}T00:00:00`);
 
 const STEPS = ["Branch", "Gaming", "Food", "Checkout"] as const;
 
@@ -369,6 +375,10 @@ export function BookingFlow() {
   const [passes, setPasses] = useState<Record<string, number>>({});
   /** Whether the Memberships & Combos group is expanded. */
   const [passesOn, setPassesOn] = useState(false);
+  /** Whether the GTA VI Passes group is expanded. */
+  const [gtaPassesOn, setGtaPassesOn] = useState(false);
+  /** Shown when GTA VI moved the booking date to launch day. */
+  const [gtaDateNotice, setGtaDateNotice] = useState(false);
 
   /* Booking type: Single Pass is always the default. A Group Pass books the
      entire café, so it replaces the per-console selection. */
@@ -518,6 +528,22 @@ export function BookingFlow() {
     () => (catalogue?.passes ?? []).filter((p) => p.branch_id === branchId),
     [catalogue, branchId],
   );
+  /** Bronze / Silver / Gold memberships and combos — GTA VI passes have their own group. */
+  const memberPassOptions = useMemo(() => passOptions.filter((p) => p.kind !== "gta"), [passOptions]);
+  const gtaPassOptions = useMemo(() => passOptions.filter((p) => p.kind === "gta"), [passOptions]);
+  const gtaPassesOpen = gtaPassesOn || gtaPassOptions.some((p) => (passes[p.id] ?? 0) > 0);
+  const setPassQty = (id: string, n: number) =>
+    setPasses((prev) => {
+      const next = { ...prev };
+      if (n <= 0) delete next[id];
+      else next[id] = n;
+      return next;
+    });
+  /** Remove every GTA VI pass (gta = true) or every other pass (gta = false) from the booking. */
+  const clearPassKinds = (gta: boolean) =>
+    setPasses((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([id]) => id.startsWith("gta:") !== gta)),
+    );
   const station = consoles.find((s) => s.id === stationId) ?? null;
   const slots = useMemo(() => (branch ? generateSlots(branch) : []), [branch]);
   /** VR and racing cockpits run on shorter 15-minute start intervals. */
@@ -709,6 +735,13 @@ export function BookingFlow() {
     setExtras({});
     setGroupStart(null);
   }, [branchId, date]);
+
+  /* GTA VI sessions start on launch day: move an earlier date there and say so. */
+  useEffect(() => {
+    if (!gtaOn || gtaDateAllowed(date)) return;
+    setDate(GTA_BOOKING_START);
+    setGtaDateNotice(true);
+  }, [gtaOn, date]);
 
   /** Default to the branch's first Group Pass duration. */
   useEffect(() => {
@@ -1858,143 +1891,43 @@ export function BookingFlow() {
               </p>
             ) : null}
 
-            {passOptions.length && !appliedPass ? (
+            {memberPassOptions.length && !appliedPass ? (
+              <PassGroup
+                chip="Best value"
+                title="Memberships & Combos"
+                description="Turn on to see every membership and combo — your play time is covered."
+                toggleLabel="Show memberships and combos"
+                options={memberPassOptions}
+                on={passesOn}
+                onToggle={() =>
+                  setPassesOn((v) => {
+                    if (v) clearPassKinds(false);
+                    return !v;
+                  })
+                }
+                quantities={passes}
+                onQuantity={setPassQty}
+              />
+            ) : null}
 
-              <div
-                className={cn(
-                  "order-last relative overflow-hidden rounded-[2rem] border border-violet/40 bg-linear-to-br from-violet/15 via-surface/70 to-cyan/10 p-5 shadow-[0_30px_90px_-45px_var(--violet)] backdrop-blur-xl transition-all duration-500 sm:p-6",
-                  passesOn && "border-transparent shadow-[0_0_0_2px_var(--violet),0_30px_90px_-45px_var(--violet)]",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_15%_0%,color-mix(in_oklab,var(--violet)_28%,transparent),transparent_60%)]"
-                />
-                <div
-                  onClick={() =>
-                    setPassesOn((v) => {
-                      if (v) setPasses({});
-                      return !v;
-                    })
-                  }
-                  className="relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4"
-                >
-                  <div className="min-w-0">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-violet/50 bg-violet/15 px-3 py-1 text-[0.55rem] font-black uppercase tracking-[0.22em] text-violet">
-                      <Sparkles className="size-3" aria-hidden="true" /> Best value
-                    </span>
-                    <h3 className="mt-3 text-xl font-black sm:text-2xl">
-                      Memberships &amp; Combos
-                    </h3>
-                    <p className="mt-1 max-w-xl text-xs text-muted-foreground sm:text-sm">
-                      Turn on to see every membership and combo — your play time is covered.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={passesOn}
-                    aria-label="Show memberships and combos"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setPassesOn((v) => {
-                        if (v) setPasses({});
-                        return !v;
-                      });
-                    }}
-                    className={cn(
-                      "relative h-7 w-13 shrink-0 rounded-full border transition-all duration-300",
-                      passesOn
-                        ? "border-transparent bg-linear-to-r from-primary via-cyan to-violet"
-                        : "border-border bg-muted/40",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "absolute top-0.5 size-6 rounded-full bg-foreground transition-all duration-300",
-                        passesOn ? "left-6" : "left-0.5",
-                      )}
-                    />
-                  </button>
-                </div>
-
-                {passesOn ? (
-                  <div className="relative mt-6 grid animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both] gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {passOptions.map((p) => {
-                      const qty = passes[p.id] ?? 0;
-                      const setQty = (n: number) =>
-                        setPasses((prev) => {
-                          const next = { ...prev };
-                          if (n <= 0) delete next[p.id];
-                          else next[p.id] = n;
-                          return next;
-                        });
-                      return (
-                        <div
-                          key={p.id}
-                          className={cn(
-                            "flex flex-col rounded-3xl border border-border bg-background/60 p-5 text-left backdrop-blur-xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                            qty > 0 && "border-transparent shadow-[0_0_0_2px_var(--violet)]",
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-extrabold">{p.name}</p>
-                              <p className="mt-0.5 line-clamp-2 text-xs font-bold text-foreground">
-                                {p.subtitle}
-                              </p>
-                            </div>
-                            {p.badge ? (
-                              <span className="shrink-0 rounded-full border border-violet/40 bg-violet/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-violet">
-                                {p.badge}
-                              </span>
-                            ) : null}
-                          </div>
-                          {p.perks.length ? (
-                            <ul className="mt-3 space-y-1.5">
-                              {p.perks.slice(0, 4).map((perk) => (
-                                <li key={perk} className="flex gap-2 text-[0.7rem] text-muted-foreground">
-                                  <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> {perk}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-                          <div className="mt-4 flex items-end justify-between gap-3 pt-1">
-                            <span>
-                              <span className="block text-lg font-black text-cyan">{inr(p.price)}</span>
-                              {p.validity ? (
-                                <span className="block text-[0.6rem] uppercase tracking-[0.16em] text-muted-foreground">
-                                  {p.validity}
-                                </span>
-                              ) : null}
-                            </span>
-                            <div className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-surface/70 p-1">
-                              <button
-                                type="button"
-                                aria-label={`Remove one ${p.name}`}
-                                disabled={qty === 0}
-                                onClick={() => setQty(qty - 1)}
-                                className="grid size-8 place-items-center rounded-full border border-border transition-colors hover:border-violet/50 disabled:opacity-40"
-                              >
-                                <Minus className="size-3.5" />
-                              </button>
-                              <span className="w-5 text-center text-sm font-black">{qty}</span>
-                              <button
-                                type="button"
-                                aria-label={`Add one ${p.name}`}
-                                onClick={() => setQty(qty + 1)}
-                                className="grid size-8 place-items-center rounded-full border border-border transition-colors hover:border-violet/50"
-                              >
-                                <Plus className="size-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
+            {gtaPassOptions.length && !appliedPass ? (
+              <PassGroup
+                chip="GTA VI"
+                tone="pink"
+                title="GTA VI Passes"
+                description="Turn on to see every GTA VI hour pass — play GTA VI across multiple visits."
+                toggleLabel="Show GTA VI passes"
+                options={gtaPassOptions}
+                on={gtaPassesOpen}
+                onToggle={() => {
+                  if (gtaPassesOpen) {
+                    clearPassKinds(true);
+                    setGtaPassesOn(false);
+                  } else setGtaPassesOn(true);
+                }}
+                quantities={passes}
+                onQuantity={setPassQty}
+              />
             ) : null}
 
 
@@ -2042,8 +1975,8 @@ export function BookingFlow() {
                 <DatePickerChip
                   value={date}
                   onChange={setDate}
-                  min={days[0]!}
-                  max={days[days.length - 1]!}
+                  min={gtaOn && toDateKey(days[0]!) < GTA_BOOKING_START ? gtaStartDay : days[0]!}
+                  max={toDateKey(days[days.length - 1]!) < GTA_BOOKING_START && gtaOn ? gtaStartDay : days[days.length - 1]!}
                   blocked={holidayDates}
                 />
               </div>
@@ -3009,6 +2942,21 @@ export function BookingFlow() {
             ) : null}
           </section>
         ) : null}
+
+        <AlertDialog open={gtaDateNotice} onOpenChange={setGtaDateNotice}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>GTA VI sessions start on 19 November</AlertDialogTitle>
+              <AlertDialogDescription>
+                You can book now, but GTA VI can only be played from launch day. We&apos;ve set your date to
+                19 November — please choose a date on or after 19 November.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogAction onClick={() => setGtaDateNotice(false)}>Got it</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         <AlertDialog open={freeConfirm !== null} onOpenChange={(o) => !o && setFreeConfirm(null)}>
           <AlertDialogContent>
