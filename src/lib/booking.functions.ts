@@ -9,6 +9,7 @@ import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/compl
 import {
   GTA_CONSOLES,
   GTA_HOUR_PASSES,
+  gtaDateAllowed,
   gtaDurationAllowed,
   gtaFixedPass,
   gtaGameTitle,
@@ -689,6 +690,8 @@ export const createBooking = createServerFn({ method: "POST" })
     const gtaFixed = isGta ? gtaFixedPass(data.durationMinutes) : null;
     if (isGta) {
       if (!hasSlot || !station) return { ok: false, message: "Pick a GTA VI console, duration and time." };
+      if (!gtaDateAllowed(data.date))
+        return { ok: false, message: "GTA VI sessions start on 19 November. Please choose a date on or after 19 November." };
       if (!isGtaConsole(branch.slug, station))
         return { ok: false, message: "GTA VI is not available on that console. Please pick a GTA VI console." };
       if (data.players !== 1) return { ok: false, message: "GTA VI sessions are booked for 1 player per console." };
