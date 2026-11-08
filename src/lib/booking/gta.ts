@@ -21,6 +21,12 @@ export const isGtaConsole = (
     (n) => n.toLowerCase() === station.name.trim().toLowerCase(),
   );
 
+/** First date a GTA VI session can be played (launch day). Bookings open earlier. */
+export const GTA_BOOKING_START = "2026-11-19";
+
+/** Can a GTA VI session be played on this date (YYYY-MM-DD)? */
+export const gtaDateAllowed = (date: string) => String(date) >= GTA_BOOKING_START;
+
 /** Hourly session lengths offered for GTA VI. */
 export const GTA_HOURLY_MINUTES = [60, 120, 180, 240, 300, 360];
 
