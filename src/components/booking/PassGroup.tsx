@@ -1,8 +1,7 @@
 import { CheckCircle2, Minus, Plus, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PassOption } from "@/lib/booking/types";
-
-const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+import { inr } from "@/lib/booking/pricing";
 
 const TONES = {
   violet: {
