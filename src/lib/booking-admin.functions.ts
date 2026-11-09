@@ -137,14 +137,16 @@ export const moveBooking = createServerFn({ method: "POST" })
     const { recomputeBookingTotals, offerAwareSessionPrice } = await import("@/lib/booking-admin.server");
     const { isGtaBooking } = await import("@/lib/booking/gta");
     // GTA VI prices never depend on the time of day, so a move keeps its price.
-    if (!booking.pass_id && !isGtaBooking(booking.game_title as string | null)) {
+    // Free loyalty minutes sit inside the slot but are never charged.
+    const paidMinutes = duration - Math.max(0, Number(booking.reward_minutes ?? 0));
+    if (!booking.pass_id && !isGtaBooking(booking.game_title as string | null) && paidMinutes > 0) {
       const price = await offerAwareSessionPrice(
         data.stationId,
         String(booking.branch_id),
         Number(booking.players ?? 1),
         data.date,
         clock(start),
-        duration,
+        paidMinutes,
       );
       if (price !== null && price !== Number(booking.session_amount ?? 0)) {
         await supabaseAdmin.from("bookings").update({ session_amount: price }).eq("id", data.bookingId);
@@ -295,20 +297,34 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
       await recomputeBookingTotals(data.bookingId);
       return { ok: true };
     }
+    // Free loyalty minutes sit inside the slot but are never charged.
+    const reward = Math.max(0, Number(booking.reward_minutes ?? 0));
+    const oldPaid = Math.max(0, oldMinutes - reward);
+    const newPaid = Math.max(0, newMinutes - reward);
+    // Only reprice when the slot itself changed; status, notes or payment edits keep the price.
+    const slotChanged =
+      start !== null &&
+      end !== null &&
+      (data.date !== String(booking.booking_date) ||
+        (data.stationId ?? null) !== (booking.station_id ?? null) ||
+        !booking.start_time ||
+        !booking.end_time ||
+        start !== toMinutes(String(booking.start_time)) ||
+        end !== toMinutes(String(booking.end_time)));
     const offerSession =
-      newMinutes > 0 && start !== null && !booking.pass_id
-        ? await offerAwareSessionPrice(data.stationId, String(booking.branch_id), Number(booking.players ?? 1), data.date, clock(start), newMinutes)
+      slotChanged && newPaid > 0 && start !== null && !booking.pass_id
+        ? await offerAwareSessionPrice(data.stationId, String(booking.branch_id), Number(booking.players ?? 1), data.date, clock(start), newPaid)
         : null;
     if (offerSession !== null) {
       await supabaseAdmin.from("bookings").update({ session_amount: offerSession }).eq("id", data.bookingId);
-    } else if (oldMinutes > 0 && newMinutes > 0 && newMinutes !== oldMinutes && !booking.pass_id) {
+    } else if (oldPaid > 0 && newPaid > 0 && newPaid !== oldPaid && !booking.pass_id) {
       const players = Number(booking.players ?? 1);
       const branch = String(booking.branch_id);
-      const slab = data.stationId ? await stationPriceForMinutes(data.stationId, newMinutes) : null;
+      const slab = data.stationId ? await stationPriceForMinutes(data.stationId, newPaid) : null;
       const delta =
-        newMinutes > oldMinutes
-          ? await extensionPrice(branch, players, oldMinutes, (newMinutes - oldMinutes) / 60)
-          : -(await extensionPrice(branch, players, newMinutes, (oldMinutes - newMinutes) / 60));
+        newPaid > oldPaid
+          ? await extensionPrice(branch, players, oldPaid, (newPaid - oldPaid) / 60)
+          : -(await extensionPrice(branch, players, newPaid, (oldPaid - newPaid) / 60));
       const next = slab ?? Math.max(0, Math.round(Number(booking.session_amount ?? 0) + delta));
       await supabaseAdmin.from("bookings").update({ session_amount: next }).eq("id", data.bookingId);
     }
