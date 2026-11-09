@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AmbientBackground } from "@/components/site/AmbientBackground";
 import { BookingFlow } from "@/components/booking/BookingFlow";
+import { DussehraOfferPopup } from "@/components/site/DussehraOfferPopup";
 import { ArrowLeft, Ticket } from "lucide-react";
 
 const TITLE = "Book a Session — Clash of Consoles Hyderabad";
@@ -27,6 +28,8 @@ function BookPage() {
   return (
     <div className="relative min-h-screen">
       <AmbientBackground />
+      {/* Festival offer popup */}
+      <DussehraOfferPopup onBookingPage />
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-8 sm:px-6">
         <Link
           to="/"
