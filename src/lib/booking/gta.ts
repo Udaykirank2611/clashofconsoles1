@@ -90,6 +90,12 @@ export const GTA_DURATIONS: { minutes: number; label: string }[] = [
   ...GTA_FIXED_PASSES.map((p) => ({ minutes: p.minutes, label: `${p.label} · ${p.window}` })),
 ];
 
+/** Durations offered in the GTA VI console picker; Day/Night Pass are chosen under GTA VI Passes. */
+export const GTA_BOOKING_DURATIONS: { minutes: number; label: string }[] = [
+  { minutes: 60, label: "1 Hour" },
+  { minutes: 120, label: "2 Hours" },
+];
+
 /** Price of an hourly GTA VI session: 1 h ₹270, 2 h ₹450, then +₹300 per hour. */
 export function gtaHourlyPrice(minutes: number) {
   const hours = Math.max(0, Math.round(minutes / 60));

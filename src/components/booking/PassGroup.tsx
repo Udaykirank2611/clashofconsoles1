@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CheckCircle2, Minus, Plus, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PassOption } from "@/lib/booking/types";
@@ -36,6 +37,7 @@ export function PassGroup({
   onToggle,
   quantities,
   onQuantity,
+  children,
 }: {
   chip: string;
   title: string;
@@ -47,6 +49,8 @@ export function PassGroup({
   onToggle: () => void;
   quantities: Record<string, number>;
   onQuantity: (id: string, n: number) => void;
+  /** Extra cards shown after the pass options while the group is open. */
+  children?: ReactNode;
 }) {
   const t = TONES[tone];
   return (
@@ -173,6 +177,7 @@ export function PassGroup({
               </div>
             );
           })}
+          {children}
         </div>
       ) : null}
     </div>
