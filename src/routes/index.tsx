@@ -23,7 +23,6 @@ import { FoodPreview } from "@/components/site/sections/FoodPreview";
 import { useSiteContent } from "@/lib/site-content";
 import { FAQS } from "@/components/site/Sections";
 import { PRIMARY_PHONE, SECONDARY_PHONE } from "@/lib/contact";
-import { DussehraOfferPopup } from "@/components/site/DussehraOfferPopup";
 import { GtaCountdownSection } from "@/components/site/GtaCountdown";
 
 const TITLE = "Clash of Consoles — Gaming Cafe in Hyderabad";
@@ -103,8 +102,6 @@ function Index() {
   return (
     <div className="theme-neon-pink relative bg-background text-foreground">
       <AmbientBackground />
-      {/* Festival offer popup */}
-      <DussehraOfferPopup />
       <CustomCursor />
       <ScrollProgress />
       <Loader />

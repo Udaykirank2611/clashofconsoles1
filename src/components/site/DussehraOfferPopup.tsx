@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button } from "@/components/ui/button";
 import offerPoster from "@/assets/dussehra-special-offer.png";
 
-export function DussehraOfferPopup() {
+export function DussehraOfferPopup({ onBookingPage = false }: { onBookingPage?: boolean }) {
   const [open, setOpen] = useState(true);
 
   return (
@@ -20,9 +20,19 @@ export function DussehraOfferPopup() {
           className="mx-auto block max-h-[72svh] w-auto max-w-full object-contain sm:max-h-[82svh]"
         />
         <div className="flex items-center justify-center border-t border-border bg-background p-3">
-          <Button asChild className="h-11 min-w-44 rounded-full px-8 font-extrabold uppercase">
-            <Link to="/book" onClick={() => setOpen(false)}>BOOK NOW</Link>
-          </Button>
+          {onBookingPage ? (
+            <Button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="h-11 min-w-44 rounded-full px-8 font-extrabold uppercase"
+            >
+              BOOK NOW
+            </Button>
+          ) : (
+            <Button asChild className="h-11 min-w-44 rounded-full px-8 font-extrabold uppercase">
+              <Link to="/book" onClick={() => setOpen(false)}>BOOK NOW</Link>
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>
