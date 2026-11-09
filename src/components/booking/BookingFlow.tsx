@@ -734,9 +734,11 @@ export function BookingFlow() {
   useEffect(() => {
     setStationId(null);
     setStartTime(null);
-    setDurationMinutes(null);
+    // A chosen GTA VI Day / Night Pass stays chosen when the day changes.
+    setDurationMinutes((m) => (gtaOn && gtaFixedPass(m) ? m : null));
     setExtras({});
     setGroupStart(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branchId, date]);
 
   /* GTA VI sessions start on launch day: move an earlier date there and say so. */
@@ -1981,11 +1983,15 @@ export function BookingFlow() {
                               </span>
                               <span className="block text-lg font-black text-cyan">{inr(p.price)}</span>
                             </span>
-                            <Button
+                            <button
                               type="button"
-                              size="sm"
-                              variant={selected ? "default" : "outline"}
-                              className="rounded-full px-4 font-extrabold uppercase"
+                              aria-pressed={selected}
+                              className={cn(
+                                "shrink-0 rounded-full border px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em] transition-colors",
+                                selected
+                                  ? "border-transparent bg-pink text-background"
+                                  : "border-pink/50 text-pink hover:bg-pink/10",
+                              )}
                               onClick={() => {
                                 if (selected) {
                                   setStartTime(null);
@@ -2009,7 +2015,7 @@ export function BookingFlow() {
                               }}
                             >
                               {selected ? "Selected" : "Select"}
-                            </Button>
+                            </button>
                           </div>
                         </div>
                       );
@@ -2224,6 +2230,7 @@ export function BookingFlow() {
                       onClick={() => {
                         if (bookingType === opt.id) return;
                         setBookingType(opt.id);
+                        if (gtaOn) restoreDateAfterGta();
                         setGtaOn(false);
                         setStationId(null);
                         setStartTime(null);
@@ -2390,6 +2397,7 @@ export function BookingFlow() {
                 enabled={!gtaOn && (consoleOn || Boolean(stationId))}
                 onToggle={() => {
                   if (gtaOn) {
+                    restoreDateAfterGta();
                     setGtaOn(false);
                     setStationId(null);
                     setStartTime(null);
