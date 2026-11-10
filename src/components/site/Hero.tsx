@@ -4,6 +4,10 @@ import heroImg from "@/assets/hero.jpg";
 import logoAsset from "@/assets/coc-logo.png";
 import { MagneticButton } from "./primitives";
 import { useSiteMedia } from "@/lib/site-media";
+import { GtaHeroBlend } from "./GtaCountdown";
+
+// Kept referenced while the logo is temporarily commented out below.
+void logoAsset;
 
 
 const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
@@ -105,6 +109,8 @@ export function Hero() {
 
       <div className="mx-auto w-full max-w-7xl px-6 pb-14 [perspective:1400px] lg:pb-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          {/* TEMPORARY (GTA VI launch): logo hidden for a few days, GTA VI block shown instead.
+              To restore, uncomment the logo below and remove <GtaHeroBlend />.
           <img
             src={logoAsset}
             alt="Clash of Consoles"
@@ -114,6 +120,8 @@ export function Hero() {
             className="mt-4 w-[min(58vw,17rem)] object-contain drop-shadow-[0_0_60px_rgba(0,200,255,0.35)] sm:w-[min(44vw,18rem)] lg:w-[min(28vw,13.5rem)]"
             style={{ animation: "coc-rise 1s .15s both" }}
           />
+          */}
+          <GtaHeroBlend />
           <a
             href="https://www.instagram.com/clashofconsoles/?hl=en"
             target="_blank"
