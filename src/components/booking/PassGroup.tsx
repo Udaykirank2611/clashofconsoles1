@@ -38,7 +38,10 @@ export function PassGroup({
   quantities,
   onQuantity,
   children,
+  first = false,
 }: {
+  /** Show this group at the top of the gaming step instead of the bottom. */
+  first?: boolean;
   chip: string;
   title: string;
   description: string;
@@ -56,7 +59,8 @@ export function PassGroup({
   return (
     <div
       className={cn(
-        "order-last relative overflow-hidden rounded-[2rem] border bg-linear-to-br p-5 backdrop-blur-xl transition-all duration-500 sm:p-6",
+        first ? "order-first" : "order-last",
+        "relative overflow-hidden rounded-[2rem] border bg-linear-to-br p-5 backdrop-blur-xl transition-all duration-500 sm:p-6",
         t.card,
         on && t.cardOn,
       )}
@@ -140,6 +144,11 @@ export function PassGroup({
                 ) : null}
                 <div className="mt-4 flex items-end justify-between gap-3 pt-1">
                   <span>
+                    {p.was && p.was > p.price ? (
+                      <span className="block text-[0.65rem] text-muted-foreground line-through">
+                        {inr(p.was)}
+                      </span>
+                    ) : null}
                     <span className="block text-lg font-black text-cyan">{inr(p.price)}</span>
                     {p.validity ? (
                       <span className="block text-[0.6rem] uppercase tracking-[0.16em] text-muted-foreground">

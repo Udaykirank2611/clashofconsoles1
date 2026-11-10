@@ -336,7 +336,7 @@ interface CustomerForm {
   instructions: string;
 }
 
-export function BookingFlow() {
+export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) => void } = {}) {
   const catalogueFn = useServerFn(getCatalogue);
   const availabilityFn = useServerFn(getAvailability);
   const holdFn = useServerFn(holdStation);
@@ -1575,11 +1575,12 @@ export function BookingFlow() {
     step === 0
       ? Boolean(branchId)
       : step === 1
-        ? gamingComplete
+        ? gamingComplete && hasGaming
         : step === 2
           ? hasGaming || cart.length > 0
           : true;
   useEffect(() => {
+    onStepChange?.(step);
     if (typeof window === "undefined") return;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [step]);
@@ -1658,6 +1659,11 @@ export function BookingFlow() {
           message: comboBalances
             ? "Pick a game, start time and day to redeem your Combo Pass."
             : "Pick a console, start time and duration to redeem your pass.",
+        };
+      if (!hasGaming)
+        return {
+          selector: "#gaming-step",
+          message: "Please book at least one game or pass to continue to food.",
         };
       return null;
     }
@@ -1871,7 +1877,7 @@ export function BookingFlow() {
 
         {/* ---------------- STEP 2 · GAMING (passes first) ---------------- */}
         {step === 1 ? (
-          <section className="flex flex-col gap-8">
+          <section id="gaming-step" className="flex flex-col gap-8">
             <div className="order-last">
               <PassRedeem
                 applied={appliedPass}
@@ -1929,6 +1935,7 @@ export function BookingFlow() {
 
             {gtaPassOptions.length && !appliedPass ? (
               <PassGroup
+                first
                 chip="GTA VI"
                 tone="pink"
                 title="GTA VI Passes"

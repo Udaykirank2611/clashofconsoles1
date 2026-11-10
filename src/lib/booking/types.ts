@@ -125,6 +125,8 @@ export interface PassOption {
   name: string;
   subtitle: string;
   price: number;
+  /** Regular price shown crossed out when the pass is discounted. */
+  was?: number;
   validity: string;
   badge: string;
   perks: string[];
