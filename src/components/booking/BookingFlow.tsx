@@ -1548,10 +1548,13 @@ export function BookingFlow() {
     .map((m) => ({ menuItemId: m.id, name: m.name, quantity: freeQty[m.id]! }));
   /** Leaving the food step: ask before continuing with fewer (or no) free items. */
   const leaveFood = () => {
+    /* Reminder popup for fewer / no complimentary items turned off on request.
+       To bring it back, uncomment this block.
     if (freeAllowance > 0 && (freeNone || freePicked < freeAllowance)) {
       setFreeConfirm(freeNone || freePicked === 0 ? "none" : "less");
       return;
     }
+    */
     goNext();
   };
 

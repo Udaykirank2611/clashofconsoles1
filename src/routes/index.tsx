@@ -25,6 +25,9 @@ import { FAQS } from "@/components/site/Sections";
 import { PRIMARY_PHONE, SECONDARY_PHONE } from "@/lib/contact";
 import { GtaCountdownSection } from "@/components/site/GtaCountdown";
 
+// Kept referenced while the GTA VI section is temporarily commented out below.
+void GtaCountdownSection;
+
 const TITLE = "Clash of Consoles — Gaming Cafe in Hyderabad";
 const DESC =
   "PS5 gaming, cockpit racing, VR, snooker and a private theatre in Hyderabad. Memberships, unlimited passes and student discounts at Clash of Consoles.";
@@ -108,10 +111,13 @@ function Index() {
       <Navbar />
       <main>
         <Hero />
+        {/* TEMPORARY (GTA VI launch): separate GTA VI section hidden while the GTA VI
+            block sits at the top of the home page. Uncomment to show it again.
         <SectionDivider variant="beam" />
         <div className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
           <GtaCountdownSection />
         </div>
+        */}
         <SectionDivider variant="beam" />
         <LiveAvailability />
         <SectionDivider variant="angled" />
