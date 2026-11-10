@@ -51,4 +51,11 @@ describe("GTA VI hour passes", () => {
       [40, 4800, 45],
       [80, 8000, 100],
     ]));
+  it("show the regular price crossed out", () =>
+    expect(GTA_HOUR_PASSES.map((p) => [p.hours, p.was])).toEqual([
+      [10, 1800],
+      [20, 3000],
+      [40, 5000],
+      [80, 10000],
+    ]));
 });
