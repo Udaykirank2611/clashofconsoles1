@@ -2063,7 +2063,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                         <span className="bg-linear-to-b from-pink to-primary bg-clip-text text-transparent">VI</span>
                       </h3>
                       <p className="mt-2 text-sm font-bold text-foreground">
-                        Starts at <span className="text-cyan">₹150*</span>
+                        Starts at <span className="text-cyan">₹100*</span>
                       </p>
                     </div>
                     <button
