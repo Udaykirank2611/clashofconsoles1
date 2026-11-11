@@ -11,6 +11,7 @@ if (typeof window !== "undefined" && typeof Node === "function" && Node.prototyp
     const originalRemoveChild = proto.removeChild;
     proto.removeChild = function <T extends Node>(this: Node, child: T): T {
       if (child.parentNode !== this) {
+        if (import.meta.env.DEV) console.warn("[dom-guard] removeChild on moved node", child, this);
         if (child.parentNode) child.parentNode.removeChild(child);
         return child;
       }
@@ -20,6 +21,7 @@ if (typeof window !== "undefined" && typeof Node === "function" && Node.prototyp
     const originalInsertBefore = proto.insertBefore;
     proto.insertBefore = function <T extends Node>(this: Node, newNode: T, referenceNode: Node | null): T {
       if (referenceNode && referenceNode.parentNode !== this) {
+        if (import.meta.env.DEV) console.warn("[dom-guard] insertBefore with moved reference", referenceNode, this);
         return originalInsertBefore.call(this, newNode, null) as T;
       }
       return originalInsertBefore.call(this, newNode, referenceNode) as T;
