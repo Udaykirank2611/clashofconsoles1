@@ -9,6 +9,9 @@ import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/compl
 import {
   GTA_CONSOLES,
   GTA_HOUR_PASSES,
+  GTA_EARLY_BIRD_BADGE,
+  gtaEarlyBirdOn,
+  gtaHourPassPrice,
   gtaDateAllowed,
   gtaDurationAllowed,
   gtaFixedPass,
@@ -113,6 +116,7 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
       })),
     ].filter((p) => p.price > 0);
     // GTA VI hour passes, offered at every branch that has GTA VI consoles.
+    const gtaEarly = gtaEarlyBirdOn();
     for (const b of (branches.data ?? []) as { id: string; slug: string }[]) {
       if (!GTA_CONSOLES[b.slug]) continue;
       for (const g of GTA_HOUR_PASSES)
@@ -122,12 +126,12 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
           kind: "gta",
           name: `GTA VI Pass · ${g.hours} Hours`,
           subtitle: `${g.hours} hours of GTA VI play`,
-          price: g.price,
-          was: g.was,
+          price: gtaHourPassPrice(g),
+          was: gtaEarly ? g.was : undefined,
           validity: gtaDateAllowed(new Date().toISOString().slice(0, 10))
             ? `Valid for ${g.days} Days`
             : `Valid for ${g.days} Days from 19 Nov`,
-          badge: "GTA VI",
+          badge: gtaEarly ? GTA_EARLY_BIRD_BADGE : "GTA VI",
           perks: [`${g.hours} hours on GTA VI consoles`, "1 player per booking", "Use across multiple visits"],
         });
     }
@@ -1049,9 +1053,9 @@ export const createBooking = createServerFn({ method: "POST" })
           if (!g || !GTA_CONSOLES[String(branch.slug)]) continue;
           passLines.push({
             label: gtaPassLabel(g),
-            unit_price: g.price,
+            unit_price: gtaHourPassPrice(g),
             quantity: p.quantity,
-            line_total: g.price * p.quantity,
+            line_total: gtaHourPassPrice(g) * p.quantity,
           });
         } else if (p.id.startsWith("offer:")) {
           const oid = p.id.split(":").slice(2).join(":");
