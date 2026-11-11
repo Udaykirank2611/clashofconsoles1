@@ -322,7 +322,6 @@ export function ConsoleSelect({
 
       {enabled ? (
         <div className={cn("space-y-7 animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both]", !bare && "mt-6")}>
-        <div hidden className="animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both]">
           <div>
             <Label>{label}</Label>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
