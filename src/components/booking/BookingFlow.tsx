@@ -2161,7 +2161,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                                     </div>
                                     <ul className="mt-3 space-y-1.5">
                                       <li className="flex gap-2 text-[0.7rem] font-bold text-foreground">
-                                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> Only 6 hours of GTA VI
+                                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" />{"\u00a0"}6 hours of GTA VI
                                         playtime
                                       </li>
                                       <li className="flex gap-2 text-[0.7rem] text-muted-foreground">
