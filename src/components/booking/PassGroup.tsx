@@ -39,7 +39,10 @@ export function PassGroup({
   onQuantity,
   children,
   first = false,
+  bare = false,
 }: {
+  /** Render only the pass cards (no header / switch), for use inside another block. */
+  bare?: boolean;
   /** Show this group at the top of the gaming step instead of the bottom. */
   first?: boolean;
   chip: string;
@@ -56,6 +59,31 @@ export function PassGroup({
   children?: ReactNode;
 }) {
   const t = TONES[tone];
+  if (bare) {
+    return (
+      <div className="grid animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both] gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {options.map((p) => renderOption(p))}
+        {children}
+      </div>
+    );
+  }
+  function renderOption(p: PassOption) {
+    const qty = quantities[p.id] ?? 0;
+    return (
+      <div
+        key={p.id}
+        className={cn(
+          "flex flex-col rounded-3xl border border-border bg-background/60 p-5 text-left backdrop-blur-xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          qty > 0 && t.itemOn,
+        )}
+      >
+        <OptionBody p={p} qty={qty} />
+      </div>
+    );
+  }
+  function OptionBody({ p, qty }: { p: PassOption; qty: number }) {
+    return OPTION_BODY(p, qty);
+  }
   return (
     <div
       className={cn(
