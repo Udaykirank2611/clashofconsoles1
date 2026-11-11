@@ -91,7 +91,7 @@ export function PassGroup({
                   <ul className="mt-3 space-y-1.5">
                     {p.perks.slice(0, 4).map((perk) => (
                       <li key={perk} className="flex gap-2 text-[0.7rem] text-muted-foreground">
-                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> {perk}
+                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" />{perk}
                       </li>
                     ))}
                   </ul>
