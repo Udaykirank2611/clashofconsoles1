@@ -45,7 +45,7 @@ export interface GtaFixedPass {
   /** Minutes the console is blocked for on the booking date. */
   blockMinutes: number;
   price: number;
-  /** Regular price before the early-bird discount. */
+  /** Regular price, charged once the early-bird discount ends. */
   was: number;
   window: string;
 }
@@ -78,6 +78,22 @@ export const GTA_NIGHT_PASS: GtaFixedPass = {
 
 export const GTA_FIXED_PASSES = [GTA_DAY_PASS, GTA_NIGHT_PASS];
 
+/* ---------------- Early-bird discount ---------------- */
+
+/** Last day (IST, inclusive) a GTA VI pass can be bought at the early-bird price. */
+export const GTA_EARLY_BIRD_END = "2026-11-15";
+/** Badge shown on GTA VI passes while the early-bird price runs. */
+export const GTA_EARLY_BIRD_BADGE = "10% off · till 15 Nov";
+
+const istDate = (now: Date) => new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+
+/** Is the early-bird price on for a booking made at `now` (judged by the booking day, not the play day)? */
+export const gtaEarlyBirdOn = (now: Date = new Date()) => istDate(now) <= GTA_EARLY_BIRD_END;
+
+/** Day / Night Pass price for a booking made at `now`. */
+export const gtaFixedPassPrice = (p: GtaFixedPass, now: Date = new Date()) =>
+  gtaEarlyBirdOn(now) ? p.price : p.was;
+
 export const gtaFixedPass = (minutes: number | null | undefined) =>
   GTA_FIXED_PASSES.find((p) => p.minutes === minutes) ?? null;
 
@@ -105,10 +121,10 @@ export function gtaHourlyPrice(minutes: number) {
 }
 
 /** Session price for any GTA VI duration key (hourly, Day Pass or Night Pass). */
-export function gtaSessionPrice(minutes: number | null | undefined): number {
+export function gtaSessionPrice(minutes: number | null | undefined, now: Date = new Date()): number {
   if (!minutes) return 0;
   const fixed = gtaFixedPass(minutes);
-  if (fixed) return fixed.price;
+  if (fixed) return gtaFixedPassPrice(fixed, now);
   return gtaHourlyPrice(minutes);
 }
 
@@ -141,7 +157,7 @@ export interface GtaHourPass {
   id: string;
   hours: number;
   price: number;
-  /** Regular price, shown crossed out next to the discounted price. */
+  /** Early-bird price (till 15 Nov) is `price`; the regular price after that is `was`. */
   was: number;
   days: number;
 }
@@ -152,6 +168,10 @@ export const GTA_HOUR_PASSES: GtaHourPass[] = [
   { id: "gta:40", hours: 40, price: 4800, was: 5000, days: 45 },
   { id: "gta:80", hours: 80, price: 8000, was: 10000, days: 100 },
 ];
+
+/** Hour-pass price for a booking made at `now`: early-bird price until 15 Nov, regular after. */
+export const gtaHourPassPrice = (p: GtaHourPass, now: Date = new Date()) =>
+  gtaEarlyBirdOn(now) ? p.price : p.was;
 
 /** Booking line label; the database reads the hours and days from it. */
 export const gtaPassLabel = (p: GtaHourPass) => `GTA VI Pass · ${p.hours} Hours · ${p.days} Days`;

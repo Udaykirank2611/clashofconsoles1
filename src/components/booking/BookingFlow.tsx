@@ -152,6 +152,9 @@ import {
   GTA_DAY_PASS,
   GTA_NIGHT_PASS,
   gtaFixedPass,
+  gtaFixedPassPrice,
+  gtaEarlyBirdOn,
+  GTA_EARLY_BIRD_BADGE,
   gtaSessionPrice,
   isGtaConsole,
   GTA_BOOKING_START,
@@ -2136,6 +2139,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                           {gtaConsoles.length
                             ? [GTA_DAY_PASS, GTA_NIGHT_PASS].map((p) => {
                                 const selected = gtaOn && durationMinutes === p.minutes;
+                                const early = gtaEarlyBirdOn();
                                 return (
                                   <div
                                     key={p.key}
@@ -2149,11 +2153,17 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                                         <p className="truncate text-sm font-extrabold">GTA VI {p.label}</p>
                                         <p className="mt-0.5 line-clamp-2 text-xs font-bold text-foreground">{p.window}</p>
                                       </div>
-                                      <span className="shrink-0 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
-                                        Early bird
-                                      </span>
+                                      {early ? (
+                                        <span className="shrink-0 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
+                                          {GTA_EARLY_BIRD_BADGE}
+                                        </span>
+                                      ) : null}
                                     </div>
                                     <ul className="mt-3 space-y-1.5">
+                                      <li className="flex gap-2 text-[0.7rem] font-bold text-foreground">
+                                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> Only 6 hours of GTA VI
+                                        playtime
+                                      </li>
                                       <li className="flex gap-2 text-[0.7rem] text-muted-foreground">
                                         <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> One GTA VI console for the
                                         whole {p.label.toLowerCase()}
@@ -2165,10 +2175,14 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                                     </ul>
                                     <div className="mt-4 flex items-end justify-between gap-3 pt-1">
                                       <span>
-                                        <span className="block text-[0.65rem] text-muted-foreground line-through">
-                                          {inr(p.was)}
+                                        {early ? (
+                                          <span className="block text-[0.65rem] text-muted-foreground line-through">
+                                            {inr(p.was)}
+                                          </span>
+                                        ) : null}
+                                        <span className="block text-lg font-black text-cyan">
+                                          {inr(gtaFixedPassPrice(p))}
                                         </span>
-                                        <span className="block text-lg font-black text-cyan">{inr(p.price)}</span>
                                       </span>
                                       <button
                                         type="button"
@@ -2235,7 +2249,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       priceFor={(m) => gtaSessionPrice(m)}
                       durationNote={(m) => {
                         const fixed = gtaFixedPass(m);
-                        return fixed ? `Early bird · was ${inr(fixed.was)}` : null;
+                        return fixed && gtaEarlyBirdOn() ? `10% off till 15 Nov · was ${inr(fixed.was)}` : null;
                       }}
                       players={gtaOn ? 1 : null}
                       playerOptions={[1]}
