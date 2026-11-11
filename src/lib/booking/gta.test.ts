@@ -5,6 +5,7 @@ import {
   gtaExtensionPrice,
   gtaSessionPrice,
   GTA_HOUR_PASSES,
+  gtaHourPassPrice,
   isGtaConsole,
 } from "./gta";
 
@@ -17,8 +18,9 @@ describe("GTA VI pricing", () => {
   });
   it("charges ₹300 per extension hour", () => expect(gtaExtensionPrice(60)).toBe(300));
   it("Day and Night Pass cost the ₹1080 early-bird price", () => {
-    expect(gtaSessionPrice(600)).toBe(1080);
-    expect(gtaSessionPrice(480)).toBe(1080);
+    const early = new Date("2026-11-12T06:00:00Z");
+    expect(gtaSessionPrice(600, early)).toBe(1080);
+    expect(gtaSessionPrice(480, early)).toBe(1080);
   });
   it("Day Pass starts at 10 AM and Night Pass at 8 PM only", () => {
     expect(gtaDurationAllowed(600, "10:00:00")).toBe(true);
@@ -58,4 +60,19 @@ describe("GTA VI hour passes", () => {
       [40, 5000],
       [80, 10000],
     ]));
+});
+
+describe("GTA VI early bird (till 15 Nov 2026, IST)", () => {
+  const nov15Late = new Date("2026-11-15T18:00:00Z"); // 11:30 PM IST on 15 Nov
+  const nov16 = new Date("2026-11-15T18:31:00Z"); // 12:01 AM IST on 16 Nov
+  it("Day and Night Pass cost ₹1080 up to 15 Nov and ₹1200 after", () => {
+    expect(gtaSessionPrice(600, nov15Late)).toBe(1080);
+    expect(gtaSessionPrice(480, nov15Late)).toBe(1080);
+    expect(gtaSessionPrice(600, nov16)).toBe(1200);
+    expect(gtaSessionPrice(480, nov16)).toBe(1200);
+  });
+  it("hour passes cost the regular price from 16 Nov", () =>
+    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov16))).toEqual([1800, 3000, 5000, 10000]));
+  it("hour passes keep the early-bird price on 15 Nov", () =>
+    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov15Late))).toEqual([1620, 2700, 4800, 8000]));
 });
