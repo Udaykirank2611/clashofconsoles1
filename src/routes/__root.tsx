@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import "../lib/dom-guard";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Konami } from "@/components/site/Konami";
@@ -101,6 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "theme-color", content: "#090909" },
+      { name: "google", content: "notranslate" },
       { property: "og:title", content: "Clash of Consoles — Premium Gaming Cafe in Hyderabad" },
       { name: "twitter:title", content: "Clash of Consoles — Premium Gaming Cafe in Hyderabad" },
       { property: "og:description", content: "Hyderabad's premium console gaming arena — PlayStation 5 bays, multiplayer battles and snacks." },
@@ -132,7 +134,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" translate="no" className="notranslate">
       <head>
         <HeadContent />
       </head>
