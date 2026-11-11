@@ -149,8 +149,6 @@ import { DiwaliCrackers } from "./DiwaliCrackers";
 import {
   GTA_BOOKING_DURATIONS,
   GTA_ONE_HOUR,
-  GTA_TWO_HOURS,
-  GTA_EXTRA_HOUR,
   GTA_DAY_PASS,
   GTA_NIGHT_PASS,
   gtaFixedPass,
@@ -375,8 +373,10 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   const [passes, setPasses] = useState<Record<string, number>>({});
   /** Whether the Memberships & Combos group is expanded. */
   const [passesOn, setPassesOn] = useState(false);
-  /** Whether the GTA VI Passes group is expanded. */
-  const [gtaPassesOn, setGtaPassesOn] = useState(false);
+  /** Whether the GTA VI Special Booking block is expanded. */
+  const [gtaSectionOn, setGtaSectionOn] = useState(false);
+  /** Which GTA VI option the customer picked inside the block. */
+  const [gtaView, setGtaView] = useState<"passes" | "consoles" | null>(null);
   /** Shown when GTA VI moved the booking date to launch day. */
   const [gtaDateNotice, setGtaDateNotice] = useState(false);
 
@@ -531,10 +531,11 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   /** Bronze / Silver / Gold memberships and combos — GTA VI passes have their own group. */
   const memberPassOptions = useMemo(() => passOptions.filter((p) => p.kind !== "gta"), [passOptions]);
   const gtaPassOptions = useMemo(() => passOptions.filter((p) => p.kind === "gta"), [passOptions]);
-  const gtaPassesOpen =
-    gtaPassesOn ||
-    gtaPassOptions.some((p) => (passes[p.id] ?? 0) > 0) ||
-    (gtaOn && Boolean(gtaFixedPass(durationMinutes)));
+  const gtaBlockOpen =
+    gtaSectionOn || gtaOn || gtaPassOptions.some((p) => (passes[p.id] ?? 0) > 0);
+  const gtaTab: "passes" | "consoles" = appliedPass
+    ? "consoles"
+    : (gtaView ?? (gtaOn && !gtaFixedPass(durationMinutes) ? "consoles" : "passes"));
   const setPassQty = (id: string, n: number) =>
     setPasses((prev) => {
       const next = { ...prev };
@@ -755,6 +756,49 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
     if (!gtaMovedDateRef.current) return;
     gtaMovedDateRef.current = false;
     if (date === GTA_BOOKING_START) setDate(toDateKey(new Date()));
+  };
+  /** Stop the GTA VI console session (keeps any GTA VI hour passes in the cart). */
+  const closeGtaSession = () => {
+    setGtaOn(false);
+    setStationId(null);
+    setStartTime(null);
+    setDurationMinutes(null);
+    setPlayers(null);
+    restoreDateAfterGta();
+  };
+  /** Start a GTA VI console session (switches regular console gaming off). */
+  const openGtaSession = () => {
+    setGtaOn(true);
+    setConsoleOn(false);
+    setBookingType("single");
+    setGroupStart(null);
+    setStationId(null);
+    setStartTime(null);
+    setDurationMinutes(null);
+    setPlayers(null);
+  };
+  /** Open / close the GTA VI Special Booking block; closing removes every GTA VI choice. */
+  const toggleGtaBlock = () => {
+    if (gtaBlockOpen) {
+      clearPassKinds(true);
+      if (gtaOn) closeGtaSession();
+      setGtaSectionOn(false);
+      setGtaView(null);
+      return;
+    }
+    setGtaSectionOn(true);
+  };
+  /** Switch between GTA VI Passes and GTA VI Consoles inside the block. */
+  const pickGtaTab = (tab: "passes" | "consoles") => {
+    setGtaSectionOn(true);
+    setGtaView(tab);
+    if (tab === "consoles") {
+      if (!gtaOn) openGtaSession();
+      else if (gtaFixedPass(durationMinutes)) {
+        setStartTime(null);
+        setDurationMinutes(null);
+      }
+    } else if (gtaOn && !gtaFixedPass(durationMinutes)) closeGtaSession();
   };
 
   /** Default to the branch's first Group Pass duration. */
@@ -1933,106 +1977,6 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
               />
             ) : null}
 
-            {gtaPassOptions.length && !appliedPass ? (
-              <PassGroup
-                first
-                chip="GTA VI"
-                tone="pink"
-                title="GTA VI Passes"
-                description="Turn on to see every GTA VI hour pass — play GTA VI across multiple visits."
-                toggleLabel="Show GTA VI passes"
-                options={gtaPassOptions}
-                on={gtaPassesOpen}
-                onToggle={() => {
-                  if (gtaPassesOpen) {
-                    clearPassKinds(true);
-                    setGtaPassesOn(false);
-                    if (gtaOn && gtaFixedPass(durationMinutes)) {
-                      setStartTime(null);
-                      setDurationMinutes(null);
-                    }
-                  } else setGtaPassesOn(true);
-                }}
-                quantities={passes}
-                onQuantity={setPassQty}
-              >
-                {gtaConsoles.length
-                  ? [GTA_DAY_PASS, GTA_NIGHT_PASS].map((p) => {
-                      const selected = gtaOn && durationMinutes === p.minutes;
-                      return (
-                        <div
-                          key={p.key}
-                          className={cn(
-                            "flex flex-col rounded-3xl border border-border bg-background/60 p-5 text-left backdrop-blur-xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                            selected && "border-transparent shadow-[0_0_0_2px_var(--pink)]",
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-extrabold">GTA VI {p.label}</p>
-                              <p className="mt-0.5 line-clamp-2 text-xs font-bold text-foreground">{p.window}</p>
-                            </div>
-                            <span className="shrink-0 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
-                              Early bird
-                            </span>
-                          </div>
-                          <ul className="mt-3 space-y-1.5">
-                            <li className="flex gap-2 text-[0.7rem] text-muted-foreground">
-                              <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> One GTA VI console for the
-                              whole {p.label.toLowerCase()}
-                            </li>
-                            <li className="flex gap-2 text-[0.7rem] text-muted-foreground">
-                              <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> Pick your console and day
-                              above
-                            </li>
-                          </ul>
-                          <div className="mt-4 flex items-end justify-between gap-3 pt-1">
-                            <span>
-                              <span className="block text-[0.65rem] text-muted-foreground line-through">
-                                {inr(p.was)}
-                              </span>
-                              <span className="block text-lg font-black text-cyan">{inr(p.price)}</span>
-                            </span>
-                            <button
-                              type="button"
-                              aria-pressed={selected}
-                              className={cn(
-                                "shrink-0 rounded-full border px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em] transition-colors",
-                                selected
-                                  ? "border-transparent bg-pink text-background"
-                                  : "border-pink/50 text-pink hover:bg-pink/10",
-                              )}
-                              onClick={() => {
-                                if (selected) {
-                                  setStartTime(null);
-                                  setDurationMinutes(null);
-                                  return;
-                                }
-                                if (!gtaOn) {
-                                  setGtaOn(true);
-                                  setConsoleOn(false);
-                                  setBookingType("single");
-                                  setGroupStart(null);
-                                }
-                                setPlayers(1);
-                                setDurationMinutes(p.minutes);
-                                const consoleId = gtaOn ? stationId : null;
-                                if (!gtaOn) setStationId(null);
-                                setStartTime(
-                                  consoleId && !gtaSlotBlocked(consoleId, p.start, p.minutes) ? p.start : null,
-                                );
-                                scrollToField("gaming-gta");
-                              }}
-                            >
-                              {selected ? "Selected" : "Select"}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })
-                  : null}
-              </PassGroup>
-            ) : null}
 
 
 
@@ -2086,9 +2030,16 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
               </div>
             </div>
 
-            {gtaConsoles.length && (!appliedPass || isGtaPass(appliedPass.pass.passType)) ? (
-              <div id="gaming-gta" className="space-y-3">
-                <div className="relative overflow-hidden rounded-3xl border border-pink/40 shadow-[0_30px_90px_-45px_var(--pink)]">
+            {(gtaConsoles.length || gtaPassOptions.length) &&
+            (!appliedPass || isGtaPass(appliedPass.pass.passType)) ? (
+              <div
+                id="gaming-gta"
+                className={cn(
+                  "overflow-hidden rounded-3xl border border-pink/40 shadow-[0_30px_90px_-45px_var(--pink)] transition-all duration-500",
+                  gtaBlockOpen && "border-transparent shadow-[0_0_0_2px_var(--pink),0_30px_90px_-45px_var(--pink)]",
+                )}
+              >
+                <div onClick={toggleGtaBlock} className="relative cursor-pointer overflow-hidden">
                   <img
                     src={gtaArt}
                     alt=""
@@ -2099,116 +2050,238 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                     aria-hidden="true"
                     className="absolute inset-0 bg-linear-to-r from-background/95 via-background/75 to-background/30"
                   />
-                  <div className="relative p-5 sm:p-6">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-pink/50 bg-pink/15 px-3 py-1 text-[0.55rem] font-black uppercase tracking-[0.22em] text-pink">
-                      <Sparkles className="size-3" aria-hidden="true" /> GTA VI Special Booking
-                    </span>
-                    <h3 className="mt-3 font-display text-2xl font-extrabold italic tracking-tight sm:text-3xl">
-                      <span className="text-foreground">Play GTA</span>{" "}
-                      <span className="bg-linear-to-b from-pink to-primary bg-clip-text text-transparent">VI</span>
-                    </h3>
-                    <p className="mt-1 max-w-xl text-xs text-muted-foreground sm:text-sm">
-                      Available on {gtaConsoles.map((c) => c.name).join(" & ")} · 1 player per console.
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2 text-[0.68rem] font-bold">
-                      <span className="rounded-full border border-border bg-background/70 px-3 py-1.5">
-                        1 Hour · <span className="text-cyan">{inr(GTA_ONE_HOUR)}</span>
+                  <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-5 sm:p-6">
+                    <div className="min-w-0">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-pink/50 bg-pink/15 px-3 py-1 text-[0.55rem] font-black uppercase tracking-[0.22em] text-pink">
+                        <Sparkles className="size-3" aria-hidden="true" /> GTA VI Special Booking
                       </span>
-                      <span className="rounded-full border border-border bg-background/70 px-3 py-1.5">
-                        2 Hours · <span className="text-cyan">{inr(GTA_TWO_HOURS)}</span>
-                      </span>
-                      <span className="rounded-full border border-border bg-background/70 px-3 py-1.5">
-                        Every extra hour · <span className="text-cyan">+{inr(GTA_EXTRA_HOUR)}</span>
-                      </span>
+                      <h3 className="mt-3 font-display text-2xl font-extrabold italic tracking-tight sm:text-3xl">
+                        <span className="text-foreground">Play GTA</span>{" "}
+                        <span className="bg-linear-to-b from-pink to-primary bg-clip-text text-transparent">VI</span>
+                      </h3>
+                      <p className="mt-2 text-sm font-bold text-foreground">
+                        Starts at <span className="text-cyan">₹150*</span>
+                      </p>
                     </div>
+                    <button
+                      type="button"
+                      aria-expanded={gtaBlockOpen}
+                      aria-label={`${gtaBlockOpen ? "Hide" : "Show"} GTA VI options`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleGtaBlock();
+                      }}
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-2 rounded-2xl border px-4 py-2.5 text-[0.68rem] font-bold uppercase tracking-[0.16em] transition-all duration-300",
+                        gtaBlockOpen
+                          ? "border-transparent bg-linear-to-r from-primary via-cyan to-violet text-primary-foreground"
+                          : "border-border bg-surface/60 hover:border-cyan/50",
+                      )}
+                    >
+                      {gtaBlockOpen ? "Selected" : "Select"}
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={cn("size-4 transition-transform duration-300", gtaBlockOpen && "rotate-180")}
+                      />
+                    </button>
                   </div>
                 </div>
 
-                <ConsoleSelect
-                  label="GTA VI Consoles"
-                  image={gtaArt}
-                  consoles={gtaConsoles}
-                  gamesFor={gamesFor}
-                  slots={(() => {
-                    const fixed = gtaFixedPass(durationMinutes);
-                    return gtaOn && fixed ? [fixed.start] : slots;
-                  })()}
-                  durations={(() => {
-                    // Only 1 Hour and 2 Hours here; Day / Night Pass are picked under GTA VI Passes.
-                    const fixed = gtaOn ? gtaFixedPass(durationMinutes) : null;
-                    if (fixed) return [{ minutes: fixed.minutes, label: `${fixed.label} · ${fixed.window}` }];
-                    return appliedPass
-                      ? GTA_BOOKING_DURATIONS.filter(
-                          (d) =>
-                            appliedPass.rules.maxMinutes == null || d.minutes <= appliedPass.rules.maxMinutes,
-                        )
-                      : GTA_BOOKING_DURATIONS;
-                  })()}
-                  priceFor={(m) => gtaSessionPrice(m)}
-                  durationNote={(m) => {
-                    const fixed = gtaFixedPass(m);
-                    return fixed ? `Early bird · was ${inr(fixed.was)}` : null;
-                  }}
-                  players={gtaOn ? 1 : null}
-                  playerOptions={[1]}
-                  playerPrice={() => GTA_ONE_HOUR}
-                  onPlayers={() => setPlayers(1)}
-                  startTime={gtaOn ? startTime : null}
-                  onStartTime={setStartTime}
-                  durationMinutes={gtaOn ? durationMinutes : null}
-                  onDuration={(m) => {
-                    const fixed = gtaFixedPass(m);
-                    const wasFixed = gtaFixedPass(durationMinutes);
-                    setDurationMinutes(m);
-                    setPlayers(1);
-                    if (fixed) {
-                      setStartTime(
-                        stationId && !gtaSlotBlocked(stationId, fixed.start, m) ? fixed.start : null,
-                      );
-                    } else if (wasFixed) {
-                      setStartTime(null);
-                    }
-                  }}
-                  stationId={gtaOn ? stationId : null}
-                  onStation={(id) => {
-                    setStationId(id);
-                    setPlayers(1);
-                    // A Day / Night Pass keeps its fixed window when the console changes.
-                    const fixed = gtaFixedPass(durationMinutes);
-                    if (gtaOn && fixed) {
-                      setStartTime(id && !gtaSlotBlocked(id, fixed.start, fixed.minutes) ? fixed.start : null);
-                      return;
-                    }
-                    setStartTime(null);
-                    setDurationMinutes(null);
-                  }}
-                  enabled={gtaOn}
-                  onToggle={() => {
-                    if (gtaOn) {
-                      setGtaOn(false);
-                      setStationId(null);
-                      setStartTime(null);
-                      setDurationMinutes(null);
-                      setPlayers(null);
-                      restoreDateAfterGta();
-                      return;
-                    }
-                    setGtaOn(true);
-                    setConsoleOn(false);
-                    setBookingType("single");
-                    setGroupStart(null);
-                    setStationId(null);
-                    setStartTime(null);
-                    setDurationMinutes(null);
-                    setPlayers(null);
-                  }}
-                  slotBlocked={gtaSlotBlocked}
-                  timeBlocked={(slot, minutes) => {
-                    if (isToday && timeToMinutes(slot) + SLOT_GRACE_MINUTES <= nowMinutes) return true;
-                    return !gtaFixedPass(minutes) && timeToMinutes(slot) + minutes > closeMinutes;
-                  }}
-                  extraMinutes={useReward && rewardDurationOk ? rewardMinutes : 0}
-                />
+                {gtaBlockOpen ? (
+                  <div className="space-y-6 bg-surface/60 p-5 backdrop-blur-xl animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both] sm:p-6">
+                    {!appliedPass ? (
+                      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                        {([
+                          { id: "passes" as const, title: "Passes", emoji: "🎟️", desc: "GTA VI hour passes, Day Pass and Night Pass." },
+                          { id: "consoles" as const, title: "Consoles", emoji: "🎮", desc: "Book a GTA VI console for 1 or 2 hours." },
+                        ]).map((opt) => {
+                          const active = gtaTab === opt.id;
+                          const disabled = opt.id === "consoles" && !gtaConsoles.length;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              aria-pressed={active}
+                              disabled={disabled}
+                              onClick={() => pickGtaTab(opt.id)}
+                              className={cn(
+                                "rounded-2xl border border-border bg-background/60 p-4 text-left transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50",
+                                "hover:-translate-y-0.5 hover:border-pink/50",
+                                active && "border-transparent shadow-[0_0_0_2px_var(--pink)]",
+                              )}
+                            >
+                              <span className="text-xl" aria-hidden="true">{opt.emoji}</span>
+                              <span className={cn("mt-2 block text-sm font-extrabold", active && "text-pink")}>{opt.title}</span>
+                              <span className="mt-1 block text-[0.68rem] text-muted-foreground">{opt.desc}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
+                    {gtaTab === "passes" && !appliedPass ? (
+                      <PassGroup
+                        bare
+                        chip="GTA VI"
+                        tone="pink"
+                        title="GTA VI Passes"
+                        description=""
+                        toggleLabel="GTA VI passes"
+                        options={gtaPassOptions}
+                        on
+                        onToggle={() => undefined}
+                        quantities={passes}
+                        onQuantity={setPassQty}
+                      >
+                          {gtaConsoles.length
+                            ? [GTA_DAY_PASS, GTA_NIGHT_PASS].map((p) => {
+                                const selected = gtaOn && durationMinutes === p.minutes;
+                                return (
+                                  <div
+                                    key={p.key}
+                                    className={cn(
+                                      "flex flex-col rounded-3xl border border-border bg-background/60 p-5 text-left backdrop-blur-xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                                      selected && "border-transparent shadow-[0_0_0_2px_var(--pink)]",
+                                    )}
+                                  >
+                                    <div className="flex items-start justify-between gap-3">
+                                      <div className="min-w-0">
+                                        <p className="truncate text-sm font-extrabold">GTA VI {p.label}</p>
+                                        <p className="mt-0.5 line-clamp-2 text-xs font-bold text-foreground">{p.window}</p>
+                                      </div>
+                                      <span className="shrink-0 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
+                                        Early bird
+                                      </span>
+                                    </div>
+                                    <ul className="mt-3 space-y-1.5">
+                                      <li className="flex gap-2 text-[0.7rem] text-muted-foreground">
+                                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> One GTA VI console for the
+                                        whole {p.label.toLowerCase()}
+                                      </li>
+                                      <li className="flex gap-2 text-[0.7rem] text-muted-foreground">
+                                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" /> Pick your day above and
+                                        your console below
+                                      </li>
+                                    </ul>
+                                    <div className="mt-4 flex items-end justify-between gap-3 pt-1">
+                                      <span>
+                                        <span className="block text-[0.65rem] text-muted-foreground line-through">
+                                          {inr(p.was)}
+                                        </span>
+                                        <span className="block text-lg font-black text-cyan">{inr(p.price)}</span>
+                                      </span>
+                                      <button
+                                        type="button"
+                                        aria-pressed={selected}
+                                        className={cn(
+                                          "shrink-0 rounded-full border px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em] transition-colors",
+                                          selected
+                                            ? "border-transparent bg-pink text-background"
+                                            : "border-pink/50 text-pink hover:bg-pink/10",
+                                        )}
+                                        onClick={() => {
+                                          if (selected) {
+                                            closeGtaSession();
+                                            return;
+                                          }
+                                          if (!gtaOn) {
+                                            setGtaOn(true);
+                                            setConsoleOn(false);
+                                            setBookingType("single");
+                                            setGroupStart(null);
+                                          }
+                                          setPlayers(1);
+                                          setDurationMinutes(p.minutes);
+                                          const consoleId = gtaOn ? stationId : null;
+                                          if (!gtaOn) setStationId(null);
+                                          setStartTime(
+                                            consoleId && !gtaSlotBlocked(consoleId, p.start, p.minutes) ? p.start : null,
+                                          );
+                                          scrollToField("gaming-gta");
+                                        }}
+                                      >
+                                        {selected ? "Selected" : "Select"}
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            : null}
+                      </PassGroup>
+                    ) : null}
+
+                    {gtaConsoles.length && (gtaTab === "consoles" || (gtaOn && gtaFixedSel)) ? (
+                    <ConsoleSelect
+                      bare
+                      label="GTA VI Consoles"
+                      image={gtaArt}
+                      consoles={gtaConsoles}
+                      gamesFor={gamesFor}
+                      slots={(() => {
+                        const fixed = gtaFixedPass(durationMinutes);
+                        return gtaOn && fixed ? [fixed.start] : slots;
+                      })()}
+                      durations={(() => {
+                        // Only 1 Hour and 2 Hours here; Day / Night Pass are picked under GTA VI Passes.
+                        const fixed = gtaOn ? gtaFixedPass(durationMinutes) : null;
+                        if (fixed) return [{ minutes: fixed.minutes, label: `${fixed.label} · ${fixed.window}` }];
+                        return appliedPass
+                          ? GTA_BOOKING_DURATIONS.filter(
+                              (d) =>
+                                appliedPass.rules.maxMinutes == null || d.minutes <= appliedPass.rules.maxMinutes,
+                            )
+                          : GTA_BOOKING_DURATIONS;
+                      })()}
+                      priceFor={(m) => gtaSessionPrice(m)}
+                      durationNote={(m) => {
+                        const fixed = gtaFixedPass(m);
+                        return fixed ? `Early bird · was ${inr(fixed.was)}` : null;
+                      }}
+                      players={gtaOn ? 1 : null}
+                      playerOptions={[1]}
+                      playerPrice={() => GTA_ONE_HOUR}
+                      onPlayers={() => setPlayers(1)}
+                      startTime={gtaOn ? startTime : null}
+                      onStartTime={setStartTime}
+                      durationMinutes={gtaOn ? durationMinutes : null}
+                      onDuration={(m) => {
+                        const fixed = gtaFixedPass(m);
+                        const wasFixed = gtaFixedPass(durationMinutes);
+                        setDurationMinutes(m);
+                        setPlayers(1);
+                        if (fixed) {
+                          setStartTime(
+                            stationId && !gtaSlotBlocked(stationId, fixed.start, m) ? fixed.start : null,
+                          );
+                        } else if (wasFixed) {
+                          setStartTime(null);
+                        }
+                      }}
+                      stationId={gtaOn ? stationId : null}
+                      onStation={(id) => {
+                        setStationId(id);
+                        setPlayers(1);
+                        // A Day / Night Pass keeps its fixed window when the console changes.
+                        const fixed = gtaFixedPass(durationMinutes);
+                        if (gtaOn && fixed) {
+                          setStartTime(id && !gtaSlotBlocked(id, fixed.start, fixed.minutes) ? fixed.start : null);
+                          return;
+                        }
+                        setStartTime(null);
+                        setDurationMinutes(null);
+                      }}
+                      enabled={gtaOn}
+                      onToggle={closeGtaSession}
+                      slotBlocked={gtaSlotBlocked}
+                      timeBlocked={(slot, minutes) => {
+                        if (isToday && timeToMinutes(slot) + SLOT_GRACE_MINUTES <= nowMinutes) return true;
+                        return !gtaFixedPass(minutes) && timeToMinutes(slot) + minutes > closeMinutes;
+                      }}
+                      extraMinutes={useReward && rewardDurationOk ? rewardMinutes : 0}
+                    />
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             ) : null}
 

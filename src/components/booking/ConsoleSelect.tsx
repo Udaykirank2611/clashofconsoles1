@@ -184,7 +184,10 @@ export function ConsoleSelect({
   timeBlocked,
   extraMinutes,
   durationNote,
+  bare = false,
 }: {
+  /** Render without its own card and Select header (used inside the GTA VI block). */
+  bare?: boolean;
 
   label: string;
   description?: string | undefined;
@@ -260,12 +263,15 @@ export function ConsoleSelect({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-3xl border border-border bg-surface/60 p-5 backdrop-blur-xl transition-all duration-500",
-        enabled && "border-transparent shadow-[0_0_0_1px_var(--cyan)]",
-        !bookable.length && "opacity-50",
+        bare
+          ? "space-y-0"
+          : "overflow-hidden rounded-3xl border border-border bg-surface/60 p-5 backdrop-blur-xl transition-all duration-500",
+        !bare && enabled && "border-transparent shadow-[0_0_0_1px_var(--cyan)]",
+        !bare && !bookable.length && "opacity-50",
       )}
     >
       <div
+        hidden={bare}
         onClick={() => {
           if (bookable.length) onToggle();
         }}
@@ -315,7 +321,7 @@ export function ConsoleSelect({
       </div>
 
       {enabled ? (
-        <div className="mt-6 space-y-7 animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both]">
+        <div className={cn("space-y-7 animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both]", !bare && "mt-6")}>
           <div>
             <Label>{label}</Label>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

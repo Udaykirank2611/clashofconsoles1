@@ -39,7 +39,10 @@ export function PassGroup({
   onQuantity,
   children,
   first = false,
+  bare = false,
 }: {
+  /** Render only the pass cards (no header / switch), for use inside another block. */
+  bare?: boolean;
   /** Show this group at the top of the gaming step instead of the bottom. */
   first?: boolean;
   chip: string;
@@ -56,57 +59,8 @@ export function PassGroup({
   children?: ReactNode;
 }) {
   const t = TONES[tone];
-  return (
-    <div
-      className={cn(
-        first ? "order-first" : "order-last",
-        "relative overflow-hidden rounded-[2rem] border bg-linear-to-br p-5 backdrop-blur-xl transition-all duration-500 sm:p-6",
-        t.card,
-        on && t.cardOn,
-      )}
-    >
-      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0", t.glow)} />
-      <div
-        onClick={onToggle}
-        className="relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4"
-      >
-        <div className="min-w-0">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.55rem] font-black uppercase tracking-[0.22em]",
-              t.chip,
-            )}
-          >
-            <Sparkles className="size-3" aria-hidden="true" /> {chip}
-          </span>
-          <h3 className="mt-3 text-xl font-black sm:text-2xl">{title}</h3>
-          <p className="mt-1 max-w-xl text-xs text-muted-foreground sm:text-sm">{description}</p>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label={toggleLabel}
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggle();
-          }}
-          className={cn(
-            "relative h-7 w-13 shrink-0 rounded-full border transition-all duration-300",
-            on ? "border-transparent bg-linear-to-r from-primary via-cyan to-violet" : "border-border bg-muted/40",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 size-6 rounded-full bg-foreground transition-all duration-300",
-              on ? "left-6" : "left-0.5",
-            )}
-          />
-        </button>
-      </div>
-
-      {on ? (
-        <div className="relative mt-6 grid animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both] gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  const grid = (
+        <div className={cn("relative grid animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both] gap-4 sm:grid-cols-2 lg:grid-cols-3", !bare && "mt-6")}>
           {options.map((p) => {
             const qty = quantities[p.id] ?? 0;
             return (
@@ -188,7 +142,58 @@ export function PassGroup({
           })}
           {children}
         </div>
-      ) : null}
+  );
+  if (bare) return grid;
+  return (
+    <div
+      className={cn(
+        first ? "order-first" : "order-last",
+        "relative overflow-hidden rounded-[2rem] border bg-linear-to-br p-5 backdrop-blur-xl transition-all duration-500 sm:p-6",
+        t.card,
+        on && t.cardOn,
+      )}
+    >
+      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0", t.glow)} />
+      <div
+        onClick={onToggle}
+        className="relative grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4"
+      >
+        <div className="min-w-0">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[0.55rem] font-black uppercase tracking-[0.22em]",
+              t.chip,
+            )}
+          >
+            <Sparkles className="size-3" aria-hidden="true" /> {chip}
+          </span>
+          <h3 className="mt-3 text-xl font-black sm:text-2xl">{title}</h3>
+          <p className="mt-1 max-w-xl text-xs text-muted-foreground sm:text-sm">{description}</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={toggleLabel}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          className={cn(
+            "relative h-7 w-13 shrink-0 rounded-full border transition-all duration-300",
+            on ? "border-transparent bg-linear-to-r from-primary via-cyan to-violet" : "border-border bg-muted/40",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 size-6 rounded-full bg-foreground transition-all duration-300",
+              on ? "left-6" : "left-0.5",
+            )}
+          />
+        </button>
+      </div>
+
+      {on ? grid : null}
     </div>
   );
 }
