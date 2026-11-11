@@ -127,7 +127,7 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
           name: `GTA VI Pass · ${g.hours} Hours`,
           subtitle: `${g.hours} hours of GTA VI play`,
           price: gtaHourPassPrice(g),
-          was: gtaEarly ? g.was : undefined,
+          ...(gtaEarly ? { was: g.was } : {}),
           validity: gtaDateAllowed(new Date().toISOString().slice(0, 10))
             ? `Valid for ${g.days} Days`
             : `Valid for ${g.days} Days from 19 Nov`,
