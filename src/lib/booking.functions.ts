@@ -9,7 +9,6 @@ import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/compl
 import {
   GTA_CONSOLES,
   GTA_HOUR_PASSES,
-  GTA_EARLY_BIRD_BADGE,
   gtaEarlyBirdOn,
   gtaHourPassPrice,
   gtaDateAllowed,

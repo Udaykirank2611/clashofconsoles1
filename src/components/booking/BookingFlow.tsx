@@ -148,7 +148,8 @@ import {
 import { DiwaliCrackers } from "./DiwaliCrackers";
 import {
   GTA_BOOKING_DURATIONS,
-  GTA_ONE_HOUR,
+  gtaHourlyPrice,
+  gtaHourlyRegularPrice,
   GTA_DAY_PASS,
   GTA_NIGHT_PASS,
   gtaFixedPass,
@@ -2065,6 +2066,11 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       <p className="mt-2 text-sm font-bold text-foreground">
                         Starts at <span className="text-cyan">₹100*</span>
                       </p>
+                      {gtaEarlyBirdOn() ? (
+                        <span className="mt-2 inline-flex rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
+                          {GTA_EARLY_BIRD_BADGE}
+                        </span>
+                      ) : null}
                     </div>
                     <button
                       type="button"
@@ -2153,11 +2159,6 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                                         <p className="truncate text-sm font-extrabold">GTA VI {p.label}</p>
                                         <p className="mt-0.5 line-clamp-2 text-xs font-bold text-foreground">{p.window}</p>
                                       </div>
-                                      {early ? (
-                                        <span className="shrink-0 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
-                                          {GTA_EARLY_BIRD_BADGE}
-                                        </span>
-                                      ) : null}
                                     </div>
                                     <ul className="mt-3 space-y-1.5">
                                       <li className="flex gap-2 text-[0.7rem] font-bold text-foreground">
@@ -2249,11 +2250,12 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       priceFor={(m) => gtaSessionPrice(m)}
                       durationNote={(m) => {
                         const fixed = gtaFixedPass(m);
-                        return fixed && gtaEarlyBirdOn() ? `10% off till 15 Nov · was ${inr(fixed.was)}` : null;
+                        if (!gtaEarlyBirdOn()) return null;
+                        return `was ${inr(fixed ? fixed.was : gtaHourlyRegularPrice(m))}`;
                       }}
                       players={gtaOn ? 1 : null}
                       playerOptions={[1]}
-                      playerPrice={() => GTA_ONE_HOUR}
+                      playerPrice={() => gtaHourlyPrice(60)}
                       onPlayers={() => setPlayers(1)}
                       startTime={gtaOn ? startTime : null}
                       onStartTime={setStartTime}
