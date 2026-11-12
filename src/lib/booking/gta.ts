@@ -30,8 +30,12 @@ export const gtaDateAllowed = (date: string) => String(date) >= GTA_BOOKING_STAR
 /** Hourly session lengths offered for GTA VI. */
 export const GTA_HOURLY_MINUTES = [60, 120, 180, 240, 300, 360];
 
+/** Early-bird console prices (bookings made till 15 Nov). */
 export const GTA_ONE_HOUR = 270;
 export const GTA_TWO_HOURS = 450;
+/** Regular console prices, charged once the early-bird discount ends. */
+export const GTA_ONE_HOUR_REGULAR = 300;
+export const GTA_TWO_HOURS_REGULAR = 500;
 /** Every hour after the first two, and every extension hour. */
 export const GTA_EXTRA_HOUR = 300;
 
@@ -82,8 +86,8 @@ export const GTA_FIXED_PASSES = [GTA_DAY_PASS, GTA_NIGHT_PASS];
 
 /** Last day (IST, inclusive) a GTA VI pass can be bought at the early-bird price. */
 export const GTA_EARLY_BIRD_END = "2026-11-15";
-/** Badge shown on GTA VI passes while the early-bird price runs. */
-export const GTA_EARLY_BIRD_BADGE = "10% off · till 15 Nov";
+/** Badge shown on the GTA VI Special Booking block while the early-bird price runs. */
+export const GTA_EARLY_BIRD_BADGE = "Up to 10% off · till 15 Nov";
 
 const istDate = (now: Date) => new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 
@@ -112,20 +116,29 @@ export const GTA_BOOKING_DURATIONS: { minutes: number; label: string }[] = [
   { minutes: 120, label: "2 Hours" },
 ];
 
-/** Price of an hourly GTA VI session: 1 h ₹270, 2 h ₹450, then +₹300 per hour. */
-export function gtaHourlyPrice(minutes: number) {
+/**
+ * Price of an hourly GTA VI session for a booking made at `now`:
+ * early bird (till 15 Nov) 1 h ₹270, 2 h ₹450; regular 1 h ₹300, 2 h ₹500;
+ * then +₹300 per hour.
+ */
+export function gtaHourlyPrice(minutes: number, now: Date = new Date()) {
   const hours = Math.max(0, Math.round(minutes / 60));
   if (hours <= 0) return 0;
-  if (hours === 1) return GTA_ONE_HOUR;
-  return GTA_TWO_HOURS + (hours - 2) * GTA_EXTRA_HOUR;
+  const early = gtaEarlyBirdOn(now);
+  if (hours === 1) return early ? GTA_ONE_HOUR : GTA_ONE_HOUR_REGULAR;
+  return (early ? GTA_TWO_HOURS : GTA_TWO_HOURS_REGULAR) + (hours - 2) * GTA_EXTRA_HOUR;
 }
+
+/** Regular (non early-bird) price of an hourly GTA VI session, shown crossed out. */
+export const gtaHourlyRegularPrice = (minutes: number) =>
+  gtaHourlyPrice(minutes, new Date("2099-01-01T00:00:00Z"));
 
 /** Session price for any GTA VI duration key (hourly, Day Pass or Night Pass). */
 export function gtaSessionPrice(minutes: number | null | undefined, now: Date = new Date()): number {
   if (!minutes) return 0;
   const fixed = gtaFixedPass(minutes);
   if (fixed) return gtaFixedPassPrice(fixed, now);
-  return gtaHourlyPrice(minutes);
+  return gtaHourlyPrice(minutes, now);
 }
 
 /** Extension price for a GTA VI booking: ₹300 for every extra hour. */

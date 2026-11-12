@@ -131,7 +131,7 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
           validity: gtaDateAllowed(new Date().toISOString().slice(0, 10))
             ? `Valid for ${g.days} Days`
             : `Valid for ${g.days} Days from 19 Nov`,
-          badge: gtaEarly ? GTA_EARLY_BIRD_BADGE : "GTA VI",
+          badge: "GTA VI",
           perks: [`${g.hours} hours on GTA VI consoles`, "1 player per booking", "Use across multiple visits"],
         });
     }
