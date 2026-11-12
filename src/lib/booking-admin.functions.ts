@@ -290,7 +290,7 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
           newMinutes > oldMinutes
             ? current + gtaExtensionPrice(newMinutes - oldMinutes)
             : String(gtaTitle).trim().toUpperCase() === "GTA VI"
-              ? gtaHourlyPrice(newMinutes)
+              ? gtaHourlyPrice(newMinutes, booking.created_at ? new Date(String(booking.created_at)) : new Date())
               : current;
         await supabaseAdmin.from("bookings").update({ session_amount: next }).eq("id", data.bookingId);
       }
