@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarDays } from "lucide-react";
-import neonCity from "@/assets/neon-city-sunset.jpg";
+import flamingoMotel from "@/assets/gta-flamingo-motel.jpg";
+import coastalHighway from "@/assets/gta-coastal-highway.jpg";
 import gtaSkyline from "@/assets/gta-neon-skyline.jpg";
 
 // GTA VI release: 19 Nov 2026, midnight IST
@@ -62,7 +63,7 @@ export function GtaCountdownBanner({ className = "" }: { className?: string }) {
     <div className={`mx-auto w-full max-w-xl px-4 ${className}`}>
       <div className="relative overflow-hidden rounded-2xl border border-pink/70 bg-background/80 shadow-[0_0_24px_-6px_var(--pink)] backdrop-blur-xl">
         <img
-          src={neonCity}
+          src={flamingoMotel}
           alt=""
           aria-hidden="true"
           className="absolute inset-y-0 left-0 h-full w-24 object-cover opacity-70 [mask-image:linear-gradient(to_right,black,transparent)]"
@@ -111,8 +112,8 @@ export function GtaCountdownSection() {
       className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border border-pink/50 bg-background/60 shadow-[0_24px_70px_-30px_var(--pink)] backdrop-blur-xl"
     >
       <img
-        src={neonCity}
-        alt="Neon city skyline at sunset with palm trees and a sports car"
+        src={coastalHighway}
+        alt="Sports car and speedboat racing along a tropical coastal bridge at sunset"
         width={1280}
         height={896}
         loading="lazy"
