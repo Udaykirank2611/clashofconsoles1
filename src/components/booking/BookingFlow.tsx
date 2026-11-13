@@ -161,7 +161,8 @@ import {
   gtaDateAllowed,
 } from "@/lib/booking/gta";
 import { isGtaPass } from "@/lib/passes";
-import gtaArt from "@/assets/neon-city-sunset.jpg";
+import gtaArt from "@/assets/gta-harbor-heist.jpg";
+import gtaConsoleArt from "@/assets/gta-console-lounge.jpg";
 import { PassGroup } from "./PassGroup";
 
 /** GTA VI launch day as a local calendar date. */
@@ -2047,7 +2048,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                     src={gtaArt}
                     alt=""
                     aria-hidden="true"
-                    className="absolute inset-0 size-full object-cover opacity-45"
+                    className="absolute inset-0 size-full object-cover object-right opacity-60"
                   />
                   <span
                     aria-hidden="true"
@@ -2245,7 +2246,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                     <ConsoleSelect
                       bare
                       label="GTA VI Consoles"
-                      image={gtaArt}
+                      image={gtaConsoleArt}
                       consoles={gtaConsoles}
                       gamesFor={gamesFor}
                       slots={(() => {
