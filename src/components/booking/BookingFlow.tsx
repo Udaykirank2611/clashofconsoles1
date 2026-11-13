@@ -2054,6 +2054,18 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                     aria-hidden="true"
                     className="absolute inset-0 bg-linear-to-r from-background/95 via-background/75 to-background/30"
                   />
+                  {gtaEarlyBirdOn() ? (
+                    <div className="relative flex justify-center px-5 pt-6 sm:pt-8">
+                      <span className="gta-offer-badge inline-flex flex-col items-center rounded-3xl border-2 border-pink bg-background/70 px-6 py-3 text-center backdrop-blur-md sm:px-10 sm:py-4">
+                        <span className="font-display text-3xl font-black italic uppercase leading-none tracking-tight text-transparent bg-linear-to-r from-pink via-primary to-cyan bg-clip-text sm:text-5xl">
+                          Up to 10% off
+                        </span>
+                        <span className="mt-1.5 text-[0.65rem] font-black uppercase tracking-[0.3em] text-foreground sm:text-xs">
+                          Early bird · till 15 Nov
+                        </span>
+                      </span>
+                    </div>
+                  ) : null}
                   <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-5 sm:p-6">
                     <div className="min-w-0">
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-pink/50 bg-pink/15 px-3 py-1 text-[0.55rem] font-black uppercase tracking-[0.22em] text-pink">
@@ -2066,11 +2078,6 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       <p className="mt-2 text-sm font-bold text-foreground">
                         Starts at <span className="text-cyan">₹100*</span>
                       </p>
-                      {gtaEarlyBirdOn() ? (
-                        <span className="mt-2 inline-flex rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
-                          {GTA_EARLY_BIRD_BADGE}
-                        </span>
-                      ) : null}
                     </div>
                     <button
                       type="button"
@@ -2159,6 +2166,9 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                                         <p className="truncate text-sm font-extrabold">GTA VI {p.label}</p>
                                         <p className="mt-0.5 line-clamp-2 text-xs font-bold text-foreground">{p.window}</p>
                                       </div>
+                                      <span className="shrink-0 rounded-full border border-pink/40 bg-pink/10 px-2.5 py-1 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-pink">
+                                        GTA VI
+                                      </span>
                                     </div>
                                     <ul className="mt-3 space-y-1.5">
                                       <li className="flex gap-2 text-[0.7rem] font-bold text-foreground">
@@ -2185,38 +2195,45 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                                           {inr(gtaFixedPassPrice(p))}
                                         </span>
                                       </span>
-                                      <button
-                                        type="button"
-                                        aria-pressed={selected}
-                                        className={cn(
-                                          "shrink-0 rounded-full border px-4 py-2 text-xs font-extrabold uppercase tracking-[0.12em] transition-colors",
-                                          selected
-                                            ? "border-transparent bg-pink text-background"
-                                            : "border-pink/50 text-pink hover:bg-pink/10",
-                                        )}
-                                        onClick={() => {
-                                          if (selected) {
-                                            closeGtaSession();
-                                            return;
-                                          }
-                                          if (!gtaOn) {
-                                            setGtaOn(true);
-                                            setConsoleOn(false);
-                                            setBookingType("single");
-                                            setGroupStart(null);
-                                          }
-                                          setPlayers(1);
-                                          setDurationMinutes(p.minutes);
-                                          const consoleId = gtaOn ? stationId : null;
-                                          if (!gtaOn) setStationId(null);
-                                          setStartTime(
-                                            consoleId && !gtaSlotBlocked(consoleId, p.start, p.minutes) ? p.start : null,
-                                          );
-                                          scrollToField("gaming-gta");
-                                        }}
-                                      >
-                                        {selected ? "Selected" : "Select"}
-                                      </button>
+                                      <div className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-surface/70 p-1">
+                                        <button
+                                          type="button"
+                                          aria-label={`Remove GTA VI ${p.label}`}
+                                          disabled={!selected}
+                                          onClick={() => {
+                                            if (selected) closeGtaSession();
+                                          }}
+                                          className="grid size-8 place-items-center rounded-full border border-border transition-colors hover:border-pink/50 disabled:opacity-40"
+                                        >
+                                          <Minus className="size-3.5" />
+                                        </button>
+                                        <span className="w-5 text-center text-sm font-black">{selected ? 1 : 0}</span>
+                                        <button
+                                          type="button"
+                                          aria-label={`Add GTA VI ${p.label}`}
+                                          disabled={selected}
+                                          onClick={() => {
+                                            if (selected) return;
+                                            if (!gtaOn) {
+                                              setGtaOn(true);
+                                              setConsoleOn(false);
+                                              setBookingType("single");
+                                              setGroupStart(null);
+                                            }
+                                            setPlayers(1);
+                                            setDurationMinutes(p.minutes);
+                                            const consoleId = gtaOn ? stationId : null;
+                                            if (!gtaOn) setStationId(null);
+                                            setStartTime(
+                                              consoleId && !gtaSlotBlocked(consoleId, p.start, p.minutes) ? p.start : null,
+                                            );
+                                            scrollToField("gaming-gta");
+                                          }}
+                                          className="grid size-8 place-items-center rounded-full border border-border transition-colors hover:border-pink/50 disabled:opacity-40"
+                                        >
+                                          <Plus className="size-3.5" />
+                                        </button>
+                                      </div>
                                     </div>
                                   </div>
                                 );
