@@ -38,8 +38,14 @@ function remainingLabel(p: PassInfo) {
 /** Per-game balance cell: combo passes show each game, others show a dash. */
 function comboCell(p: PassInfo, game: (typeof COMBO_GAMES)[number]) {
   if (p.combo) return hoursLabel(p.combo[game] ?? 0);
-  if (game === "console" && p.remainingMinutes !== null) return hoursLabel(p.remainingMinutes);
+  if (game === "console" && p.passType !== "gta" && p.remainingMinutes !== null)
+    return hoursLabel(p.remainingMinutes);
   return "—";
+}
+
+/** GTA VI balance cell: only GTA VI passes carry GTA VI hours. */
+function gtaCell(p: PassInfo) {
+  return p.passType === "gta" && p.remainingMinutes !== null ? hoursLabel(p.remainingMinutes) : "—";
 }
 
 /**
@@ -208,7 +214,7 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
           <p className="py-10 text-center text-sm text-muted-foreground">No passes issued yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[64rem] text-left text-xs">
+            <table className="w-full min-w-[70rem] text-left text-xs">
               <thead className="text-[0.6rem] uppercase tracking-[0.16em] text-muted-foreground">
                 <tr>
                   {[
@@ -219,6 +225,7 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
                     "Expires",
                     "Remaining",
                     ...COMBO_GAMES.map((g) => COMBO_GAME_LABELS[g]),
+                    "GTA VI",
                     "Status",
                   ].map((h) => (
                     <th key={h} className="pb-2 pr-3 font-bold">
@@ -300,6 +307,14 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
                         {comboCell(p, g)}
                       </td>
                     ))}
+                    <td
+                      className={cn(
+                        "py-3 pr-3 font-semibold",
+                        p.passType === "gta" ? "text-pink" : "text-muted-foreground",
+                      )}
+                    >
+                      {gtaCell(p)}
+                    </td>
                     <td className="py-3 pr-3">
                       <span
                         className={cn(
