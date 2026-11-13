@@ -4,6 +4,8 @@ import { AmbientBackground } from "@/components/site/AmbientBackground";
 import { BookingFlow } from "@/components/booking/BookingFlow";
 import { DussehraOfferPopup } from "@/components/site/DussehraOfferPopup";
 import { ArrowLeft, Ticket } from "lucide-react";
+// TEMPORARY GTA VI theme for the booking page — remove this import and <GtaThemeBackdrop /> when the promo ends.
+import gtaBackdrop from "@/assets/gta-booking-backdrop.jpg";
 
 const TITLE = "Book a Session — Clash of Consoles Hyderabad";
 const DESC =
@@ -32,6 +34,7 @@ function BookPage() {
   return (
     <div className="relative min-h-screen">
       <AmbientBackground />
+      <GtaThemeBackdrop />
       {/* Festival offer popup */}
       <DussehraOfferPopup onBookingPage />
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-4 pt-8 sm:px-6">
@@ -66,6 +69,23 @@ function BookPage() {
         <h1 className="sr-only">Book a gaming session at Clash of Consoles</h1>
         <BookingFlow onStepChange={setStep} />
       </main>
+    </div>
+  );
+}
+
+/** TEMPORARY GTA VI theme: Vice City-style neon backdrop behind the booking page. */
+function GtaThemeBackdrop() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-40 overflow-hidden">
+      <img
+        src={gtaBackdrop}
+        alt=""
+        width={1920}
+        height={1088}
+        className="absolute inset-0 size-full object-cover object-[30%_center] opacity-40"
+      />
+      <span className="absolute inset-0 bg-linear-to-b from-background/70 via-background/55 to-background/90" />
+      <span className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-pink via-primary to-cyan" />
     </div>
   );
 }

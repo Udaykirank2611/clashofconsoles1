@@ -155,7 +155,6 @@ import {
   gtaFixedPass,
   gtaFixedPassPrice,
   gtaEarlyBirdOn,
-  GTA_EARLY_BIRD_BADGE,
   gtaSessionPrice,
   isGtaConsole,
   GTA_BOOKING_START,

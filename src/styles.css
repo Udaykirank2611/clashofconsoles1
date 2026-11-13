@@ -730,3 +730,15 @@
   background-color: var(--pink);
   color: var(--primary-foreground);
 }
+
+/* TEMPORARY GTA VI theme (booking page) — remove when the GTA VI promo ends. */
+@keyframes gta-badge-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--pink) 55%, transparent), 0 20px 60px -20px var(--pink); transform: scale(1); }
+  50% { box-shadow: 0 0 0 10px color-mix(in oklab, var(--pink) 0%, transparent), 0 24px 80px -16px var(--pink); transform: scale(1.04); }
+}
+@utility gta-offer-badge {
+  animation: gta-badge-pulse 2.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
