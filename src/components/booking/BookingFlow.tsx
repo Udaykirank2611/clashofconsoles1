@@ -2061,7 +2061,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                           Up to 10% off
                         </span>
                         <span className="mt-1.5 text-[0.65rem] font-black uppercase tracking-[0.3em] text-foreground sm:text-xs">
-                          Early bird · till 15 Nov
+                          Early bird · till 18 Nov
                         </span>
                       </span>
                     </div>
