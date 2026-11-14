@@ -11,11 +11,11 @@ import {
 
 describe("GTA VI pricing", () => {
   const early = new Date("2026-11-12T06:00:00Z");
-  const after = new Date("2026-11-15T18:31:00Z"); // 12:01 AM IST on 16 Nov
-  it("charges ₹270 for 1 hour till 15 Nov", () => expect(gtaSessionPrice(60, early)).toBe(270));
-  it("charges ₹450 for 2 hours till 15 Nov", () => expect(gtaSessionPrice(120, early)).toBe(450));
-  it("charges ₹300 for 1 hour from 16 Nov", () => expect(gtaSessionPrice(60, after)).toBe(300));
-  it("charges ₹500 for 2 hours from 16 Nov", () => expect(gtaSessionPrice(120, after)).toBe(500));
+  const after = new Date("2026-11-18T18:31:00Z"); // 12:01 AM IST on 19 Nov
+  it("charges ₹270 for 1 hour till 18 Nov", () => expect(gtaSessionPrice(60, early)).toBe(270));
+  it("charges ₹450 for 2 hours till 18 Nov", () => expect(gtaSessionPrice(120, early)).toBe(450));
+  it("charges ₹300 for 1 hour from 19 Nov", () => expect(gtaSessionPrice(60, after)).toBe(300));
+  it("charges ₹500 for 2 hours from 19 Nov", () => expect(gtaSessionPrice(120, after)).toBe(500));
   it("adds ₹300 for every hour after two", () => {
     expect(gtaSessionPrice(180, early)).toBe(750);
     expect(gtaSessionPrice(240, early)).toBe(1050);
@@ -66,17 +66,17 @@ describe("GTA VI hour passes", () => {
     ]));
 });
 
-describe("GTA VI early bird (till 15 Nov 2026, IST)", () => {
-  const nov15Late = new Date("2026-11-15T18:00:00Z"); // 11:30 PM IST on 15 Nov
-  const nov16 = new Date("2026-11-15T18:31:00Z"); // 12:01 AM IST on 16 Nov
-  it("Day and Night Pass cost ₹1080 up to 15 Nov and ₹1200 after", () => {
-    expect(gtaSessionPrice(600, nov15Late)).toBe(1080);
-    expect(gtaSessionPrice(480, nov15Late)).toBe(1080);
-    expect(gtaSessionPrice(600, nov16)).toBe(1200);
-    expect(gtaSessionPrice(480, nov16)).toBe(1200);
+describe("GTA VI early bird (till 18 Nov 2026, IST)", () => {
+  const nov18Late = new Date("2026-11-18T18:00:00Z"); // 11:30 PM IST on 18 Nov
+  const nov19 = new Date("2026-11-18T18:31:00Z"); // 12:01 AM IST on 19 Nov
+  it("Day and Night Pass cost ₹1080 up to 18 Nov and ₹1200 after", () => {
+    expect(gtaSessionPrice(600, nov18Late)).toBe(1080);
+    expect(gtaSessionPrice(480, nov18Late)).toBe(1080);
+    expect(gtaSessionPrice(600, nov19)).toBe(1200);
+    expect(gtaSessionPrice(480, nov19)).toBe(1200);
   });
-  it("hour passes cost the regular price from 16 Nov", () =>
-    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov16))).toEqual([1800, 3000, 5000, 10000]));
-  it("hour passes keep the early-bird price on 15 Nov", () =>
-    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov15Late))).toEqual([1620, 2700, 4800, 8000]));
+  it("hour passes cost the regular price from 19 Nov", () =>
+    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov19))).toEqual([1800, 3000, 5000, 10000]));
+  it("hour passes keep the early-bird price on 18 Nov", () =>
+    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov18Late))).toEqual([1620, 2700, 4800, 8000]));
 });
