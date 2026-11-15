@@ -15,7 +15,6 @@ import {
   gtaDurationAllowed,
   gtaFixedPass,
   gtaGameTitle,
-  gtaPassLabel,
   gtaSessionPrice,
   isGtaConsole,
   GTA_WINDOW_PASSES,
@@ -154,7 +153,7 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
           validity: "Valid on the day you choose",
           badge: "GTA VI",
           perks: [
-            `\u00a0${GTA_WINDOW_PASS_HOURS} hours of GTA VI playtime`,
+            `${GTA_WINDOW_PASS_HOURS} hours of GTA VI playtime`,
             `Play between ${w.pass.window}`,
             "Book your console later with your Pass ID",
           ],
