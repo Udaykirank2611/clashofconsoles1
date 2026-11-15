@@ -150,11 +150,16 @@ import {
   GTA_BOOKING_DURATIONS,
   gtaHourlyPrice,
   gtaHourlyRegularPrice,
-  GTA_DAY_PASS,
-  GTA_NIGHT_PASS,
+  GTA_HOURLY_MINUTES,
   gtaFixedPass,
-  gtaFixedPassPrice,
   gtaEarlyBirdOn,
+  gtaPassStartMin,
+  gtaPassStartMax,
+  gtaPassStartOf,
+  gtaWindowEnd,
+  gtaWindowPassOf,
+  isGtaWindowPassId,
+  GTA_HOUR_PASSES,
   gtaSessionPrice,
   isGtaConsole,
   GTA_BOOKING_START,
@@ -383,6 +388,10 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   const [gtaView, setGtaView] = useState<"passes" | "consoles" | null>(null);
   /** Shown when GTA VI moved the booking date to launch day. */
   const [gtaDateNotice, setGtaDateNotice] = useState(false);
+  /** Start day the customer picked for each GTA VI pass in the cart. */
+  const [gtaPassDates, setGtaPassDates] = useState<Record<string, string>>({});
+  /** GTA VI pass waiting for its start day in the date popup. */
+  const [gtaDateAsk, setGtaDateAsk] = useState<{ id: string; qty: number; date: string } | null>(null);
 
   /* Booking type: Single Pass is always the default. A Group Pass books the
      entire café, so it replaces the per-console selection. */
@@ -547,6 +556,16 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
       else next[id] = n;
       return next;
     });
+  /** GTA VI passes ask for their start day the first time they are added. */
+  const setGtaPassQty = (id: string, n: number) => {
+    const max = isGtaWindowPassId(id) ? 1 : undefined;
+    const qty = max !== undefined ? Math.min(n, max) : n;
+    if (qty > 0 && !gtaPassDates[id]) {
+      setGtaDateAsk({ id, qty, date: gtaPassStartMin() });
+      return;
+    }
+    setPassQty(id, qty);
+  };
   /** Remove every GTA VI pass (gta = true) or every other pass (gta = false) from the booking. */
   const clearPassKinds = (gta: boolean) =>
     setPasses((prev) =>
@@ -1116,6 +1135,10 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
     return Boolean(g && comboGames.includes(g));
   };
   const gtaFixedSel = gtaOn ? gtaFixedPass(durationMinutes) : null;
+  /** A redeemed GTA VI pass: its start day and, for a Day / Night Pass, its play window. */
+  const appliedGtaPass = appliedPass && isGtaPass(appliedPass.pass.passType) ? appliedPass.pass : null;
+  const appliedGtaStart = appliedGtaPass ? gtaPassStartOf(appliedGtaPass.planName) : null;
+  const appliedGtaWindow = appliedGtaPass ? gtaWindowPassOf(appliedGtaPass.planName) : null;
   const fullSessionAmount = isGroup
     ? groupAmount
     : gtaOn
@@ -1948,6 +1971,8 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                   );
                   setDurationMinutes(null);
                   setStartTime(null);
+                  const passStart = gtaPass ? gtaPassStartOf(a.pass.planName) : null;
+                  if (passStart && date < passStart) setDate(passStart);
                 }}
                 onClear={() => {
                   setAppliedPass(null);
@@ -2027,8 +2052,20 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                 <DatePickerChip
                   value={date}
                   onChange={setDate}
-                  min={gtaOn && toDateKey(days[0]!) < GTA_BOOKING_START ? gtaStartDay : days[0]!}
-                  max={toDateKey(days[days.length - 1]!) < GTA_BOOKING_START && gtaOn ? gtaStartDay : days[days.length - 1]!}
+                  min={(() => {
+                    const base = gtaOn && toDateKey(days[0]!) < GTA_BOOKING_START ? gtaStartDay : days[0]!;
+                    return appliedGtaStart && appliedGtaStart > toDateKey(base)
+                      ? new Date(`${appliedGtaStart}T00:00:00`)
+                      : base;
+                  })()}
+                  max={(() => {
+                    const base =
+                      toDateKey(days[days.length - 1]!) < GTA_BOOKING_START && gtaOn ? gtaStartDay : days[days.length - 1]!;
+                    const lo = appliedGtaStart && appliedGtaStart > toDateKey(base) ? appliedGtaStart : null;
+                    const hi = appliedGtaWindow && appliedGtaPass ? appliedGtaPass.expiresOn : null;
+                    if (hi && hi >= (lo ?? "")) return new Date(`${hi}T00:00:00`);
+                    return lo ? new Date(`${lo}T00:00:00`) : base;
+                  })()}
                   blocked={holidayDates}
                 />
               </div>
