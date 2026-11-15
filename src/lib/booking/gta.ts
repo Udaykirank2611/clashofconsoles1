@@ -188,3 +188,73 @@ export const gtaHourPassPrice = (p: GtaHourPass, now: Date = new Date()) =>
 
 /** Booking line label; the database reads the hours and days from it. */
 export const gtaPassLabel = (p: GtaHourPass) => `GTA VI Pass · ${p.hours} Hours · ${p.days} Days`;
+
+/* ---------------- Pass start dates ---------------- */
+
+/** How far ahead (in days) a customer may set a GTA VI pass to start. */
+export const GTA_PASS_START_MAX_DAYS = 60;
+
+const addDays = (key: string, n: number) => {
+  const d = new Date(`${key}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Earliest start date a GTA VI pass bought at `now` can have: today, or launch day if later. */
+export const gtaPassStartMin = (now: Date = new Date()) => {
+  const today = istDate(now);
+  return today > GTA_BOOKING_START ? today : GTA_BOOKING_START;
+};
+
+/** Latest start date a GTA VI pass bought at `now` can have. */
+export const gtaPassStartMax = (now: Date = new Date()) => addDays(gtaPassStartMin(now), GTA_PASS_START_MAX_DAYS);
+
+/** Is `start` (YYYY-MM-DD) an allowed start date for a pass bought at `now`? */
+export const gtaPassStartAllowed = (start: string, now: Date = new Date()) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(start) && start >= gtaPassStartMin(now) && start <= gtaPassStartMax(now);
+
+/* ---------------- Day / Night Pass as passes ---------------- */
+
+/** Hours of GTA VI play on a Day or Night Pass. */
+export const GTA_WINDOW_PASS_HOURS = 6;
+
+export interface GtaWindowPass {
+  id: "gta:day" | "gta:night";
+  pass: GtaFixedPass;
+}
+
+/** Day and Night Pass, bought like any other pass and redeemed with the Pass ID. */
+export const GTA_WINDOW_PASSES: GtaWindowPass[] = [
+  { id: "gta:day", pass: GTA_DAY_PASS },
+  { id: "gta:night", pass: GTA_NIGHT_PASS },
+];
+
+export const isGtaWindowPassId = (id: string) => GTA_WINDOW_PASSES.some((w) => w.id === id);
+
+/** Booking line label; the database reads the hours and the play day from it. */
+export const gtaWindowPassLabel = (p: GtaFixedPass, start: string) =>
+  `GTA VI ${p.label} · ${GTA_WINDOW_PASS_HOURS} Hours · ${p.window} · From ${start}`;
+
+/** Hour-pass booking line label with its chosen start date. */
+export const gtaHourPassLabel = (p: GtaHourPass, start: string) => `${gtaPassLabel(p)} · From ${start}`;
+
+/** Start date written into a GTA VI pass name ("… · From 2026-11-20"), if any. */
+export const gtaPassStartOf = (planName: string | null | undefined) =>
+  /from (\d{4}-\d{2}-\d{2})/i.exec(String(planName ?? ""))?.[1] ?? null;
+
+/** The Day / Night Pass a GTA VI pass name belongs to, or null for hour passes. */
+export const gtaWindowPassOf = (planName: string | null | undefined): GtaFixedPass | null => {
+  const n = String(planName ?? "").toLowerCase();
+  if (n.includes("day pass")) return GTA_DAY_PASS;
+  if (n.includes("night pass")) return GTA_NIGHT_PASS;
+  return null;
+};
+
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Minutes after midnight a Day / Night Pass window ends (Night Pass is capped at midnight). */
+export const gtaWindowEnd = (p: GtaFixedPass) => Math.min(24 * 60, toMin(p.start) + p.minutes);
+
+/** Does a session at `start` for `minutes` sit inside the Day / Night Pass window? */
+export const gtaWindowAllows = (p: GtaFixedPass, start: string, minutes: number) =>
+  toMin(start) >= toMin(p.start) && toMin(start) + minutes <= gtaWindowEnd(p);

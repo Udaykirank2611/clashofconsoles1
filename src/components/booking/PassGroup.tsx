@@ -40,7 +40,13 @@ export function PassGroup({
   children,
   first = false,
   bare = false,
+  maxQty,
+  optionNote,
 }: {
+  /** Highest quantity allowed per pass (unlimited when omitted). */
+  maxQty?: (id: string) => number | undefined;
+  /** Extra line shown on a pass card (e.g. its chosen start date). */
+  optionNote?: (id: string) => ReactNode;
   /** Render only the pass cards (no header / switch), for use inside another block. */
   bare?: boolean;
   /** Show this group at the top of the gaming step instead of the bottom. */
@@ -63,6 +69,8 @@ export function PassGroup({
         <div className={cn("relative grid animate-[step-in_0.5s_cubic-bezier(0.22,1,0.36,1)_both] gap-4 sm:grid-cols-2 lg:grid-cols-3", !bare && "mt-6")}>
           {options.map((p) => {
             const qty = quantities[p.id] ?? 0;
+            const max = maxQty?.(p.id);
+            const note = qty > 0 ? optionNote?.(p.id) : null;
             return (
               <div
                 key={p.id}
@@ -96,6 +104,7 @@ export function PassGroup({
                     ))}
                   </ul>
                 ) : null}
+                {note ? <div className="mt-3">{note}</div> : null}
                 <div className="mt-4 flex items-end justify-between gap-3 pt-1">
                   <span>
                     {p.was && p.was > p.price ? (
@@ -127,9 +136,10 @@ export function PassGroup({
                     <button
                       type="button"
                       aria-label={`Add one ${p.name}`}
+                      disabled={max !== undefined && qty >= max}
                       onClick={() => onQuantity(p.id, qty + 1)}
                       className={cn(
-                        "grid size-8 place-items-center rounded-full border border-border transition-colors",
+                        "grid size-8 place-items-center rounded-full border border-border transition-colors disabled:opacity-40",
                         t.stepper,
                       )}
                     >

@@ -15,9 +15,18 @@ import {
   gtaDurationAllowed,
   gtaFixedPass,
   gtaGameTitle,
-  gtaPassLabel,
   gtaSessionPrice,
   isGtaConsole,
+  GTA_WINDOW_PASSES,
+  GTA_WINDOW_PASS_HOURS,
+  gtaFixedPassPrice,
+  gtaHourPassLabel,
+  gtaPassStartAllowed,
+  gtaPassStartMin,
+  gtaPassStartOf,
+  gtaWindowAllows,
+  gtaWindowPassLabel,
+  gtaWindowPassOf,
 } from "@/lib/booking/gta";
 import type {
   AvailabilityEntry,
@@ -127,11 +136,27 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
           subtitle: `${g.hours} hours of GTA VI play`,
           price: gtaHourPassPrice(g),
           ...(gtaEarly ? { was: g.was } : {}),
-          validity: gtaDateAllowed(new Date().toISOString().slice(0, 10))
-            ? `Valid for ${g.days} Days`
-            : `Valid for ${g.days} Days from 19 Nov`,
+          validity: `Valid for ${g.days} Days from the day you choose`,
           badge: "GTA VI",
           perks: [`${g.hours} hours on GTA VI consoles`, "1 player per booking", "Use across multiple visits"],
+        });
+      // Day / Night Pass: bought like any other pass, played on the day the customer picks.
+      for (const w of GTA_WINDOW_PASSES)
+        passes.push({
+          id: w.id,
+          branch_id: b.id,
+          kind: "gta",
+          name: `GTA VI ${w.pass.label}`,
+          subtitle: w.pass.window,
+          price: gtaFixedPassPrice(w.pass),
+          ...(gtaEarly ? { was: w.pass.was } : {}),
+          validity: "Valid on the day you choose",
+          badge: "GTA VI",
+          perks: [
+            `${GTA_WINDOW_PASS_HOURS} hours of GTA VI playtime`,
+            `Play between ${w.pass.window}`,
+            "Book your console later with your Pass ID",
+          ],
         });
     }
     return {
@@ -501,7 +526,14 @@ export const createBooking = createServerFn({ method: "POST" })
           .max(5)
           .optional(),
         passes: z
-          .array(z.object({ id: z.string().min(3).max(80), quantity: z.number().int().min(1).max(10) }))
+          .array(
+            z.object({
+              id: z.string().min(3).max(80),
+              quantity: z.number().int().min(1).max(10),
+              /** GTA VI passes: the day the pass starts (YYYY-MM-DD). */
+              startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+            }),
+          )
           .max(10)
           .optional(),
         cart: z.array(z.object({ menuItemId: uuid, quantity: z.number().int().min(1).max(20) })),
@@ -591,6 +623,7 @@ export const createBooking = createServerFn({ method: "POST" })
           remaining_minutes: number | null;
           remaining_uses: number | null;
           branch_id: string;
+          expires_on: string;
           combo: { console: number; vr: number; driving_simulator: number } | null;
         }
       | null = null;
@@ -632,6 +665,7 @@ export const createBooking = createServerFn({ method: "POST" })
         remaining_minutes: row.remaining_minutes === null ? null : Number(row.remaining_minutes),
         remaining_uses: row.remaining_uses === null ? null : Number(row.remaining_uses),
         branch_id: row.branch_id,
+        expires_on: String(row.expires_on),
         combo,
       };
       if (data.bookingType === "group")
@@ -717,6 +751,21 @@ export const createBooking = createServerFn({ method: "POST" })
         return { ok: false, message: "A GTA VI Pass can only be used for GTA VI sessions." };
       if (gtaFixed)
         return { ok: false, message: `A GTA VI Pass cannot be used for the ${gtaFixed.label}. Please pick an hourly session.` };
+      if (isGtaPass(pass.pass_type)) {
+        const fmt = (d: string) =>
+          new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+        const start = gtaPassStartOf(pass.plan_name);
+        if (start && data.date < start)
+          return { ok: false, message: `This pass starts on ${fmt(start)}. Please choose ${fmt(start)} or a later date.` };
+        if (data.date > pass.expires_on)
+          return { ok: false, message: `This pass is valid until ${fmt(pass.expires_on)}. Please choose an earlier date.` };
+        const win = gtaWindowPassOf(pass.plan_name);
+        if (win && data.startTime && !gtaWindowAllows(win, data.startTime, data.durationMinutes ?? 0))
+          return {
+            ok: false,
+            message: `Your ${win.label} covers ${win.window}. Please pick a time inside that window.`,
+          };
+      }
     }
 
     // Partial holiday — refuse any slot that overlaps the closed hours.
@@ -1048,10 +1097,28 @@ export const createBooking = createServerFn({ method: "POST" })
             line_total: unit * p.quantity,
           });
         } else if (p.id.startsWith("gta:")) {
+          if (!GTA_CONSOLES[String(branch.slug)]) continue;
+          const start = p.startDate ?? gtaPassStartMin();
+          if (!gtaPassStartAllowed(start))
+            return {
+              ok: false,
+              message: "Please choose a GTA VI pass start date on or after 19 November (and today).",
+            };
+          const w = GTA_WINDOW_PASSES.find((x) => x.id === p.id);
+          if (w) {
+            const unit = gtaFixedPassPrice(w.pass);
+            passLines.push({
+              label: gtaWindowPassLabel(w.pass, start),
+              unit_price: unit,
+              quantity: 1,
+              line_total: unit,
+            });
+            continue;
+          }
           const g = GTA_HOUR_PASSES.find((x) => x.id === p.id);
-          if (!g || !GTA_CONSOLES[String(branch.slug)]) continue;
+          if (!g) continue;
           passLines.push({
-            label: gtaPassLabel(g),
+            label: gtaHourPassLabel(g, start),
             unit_price: gtaHourPassPrice(g),
             quantity: p.quantity,
             line_total: gtaHourPassPrice(g) * p.quantity,
