@@ -1261,7 +1261,11 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
         })),
       ...passLines.map((l) => ({
         key: l.id,
-        label: l.quantity > 1 ? `${l.quantity} × ${l.name}` : l.name,
+        label: `${l.quantity > 1 ? `${l.quantity} × ${l.name}` : l.name}${
+          l.kind === "gta" && gtaPassDates[l.id]
+            ? ` · from ${new Date(`${gtaPassDates[l.id]}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`
+            : ""
+        }`,
         amount: l.price * l.quantity,
       })),
     ].filter((l) => l.amount > 0),
@@ -1527,7 +1531,11 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
               durationMinutes: e.durationMinutes!,
               ...(e.rateId ? { rateId: e.rateId, extraHours: e.extraHours ?? 0 } : {}),
             })),
-          passes: passLines.map((l) => ({ id: l.id, quantity: l.quantity })),
+          passes: passLines.map((l) => ({
+            id: l.id,
+            quantity: l.quantity,
+            ...(l.kind === "gta" && gtaPassDates[l.id] ? { startDate: gtaPassDates[l.id] } : {}),
+          })),
           ...(appliedPass ? { passCode: appliedPass.pass.code } : {}),
 
           cart: cart.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
@@ -2218,12 +2226,24 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       gamesFor={gamesFor}
                       slots={(() => {
                         const fixed = gtaFixedPass(durationMinutes);
-                        return gtaOn && fixed ? [fixed.start] : slots;
+                        if (gtaOn && fixed) return [fixed.start];
+                        // A redeemed Day / Night Pass only plays inside its window.
+                        if (appliedGtaWindow) {
+                          const from = timeToMinutes(appliedGtaWindow.start);
+                          const to = gtaWindowEnd(appliedGtaWindow);
+                          return slots.filter((t) => timeToMinutes(t) >= from && timeToMinutes(t) < to);
+                        }
+                        return slots;
                       })()}
                       durations={(() => {
                         // Only 1 Hour and 2 Hours here; Day / Night Pass are picked under GTA VI Passes.
                         const fixed = gtaOn ? gtaFixedPass(durationMinutes) : null;
                         if (fixed) return [{ minutes: fixed.minutes, label: `${fixed.label} · ${fixed.window}` }];
+                        // A Day / Night Pass can spend its 6 hours in one or more sessions.
+                        if (appliedGtaWindow)
+                          return GTA_HOURLY_MINUTES.filter(
+                            (m) => appliedPass!.rules.maxMinutes == null || m <= appliedPass!.rules.maxMinutes,
+                          ).map((m) => ({ minutes: m, label: `${m / 60} Hour${m > 60 ? "s" : ""}` }));
                         return appliedPass
                           ? GTA_BOOKING_DURATIONS.filter(
                               (d) =>
@@ -2275,6 +2295,8 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       slotBlocked={gtaSlotBlocked}
                       timeBlocked={(slot, minutes) => {
                         if (isToday && timeToMinutes(slot) + SLOT_GRACE_MINUTES <= nowMinutes) return true;
+                        if (appliedGtaWindow && timeToMinutes(slot) + minutes > gtaWindowEnd(appliedGtaWindow))
+                          return true;
                         return !gtaFixedPass(minutes) && timeToMinutes(slot) + minutes > closeMinutes;
                       }}
                       extraMinutes={useReward && rewardDurationOk ? rewardMinutes : 0}
@@ -3133,6 +3155,65 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
             <AlertDialogFooter>
               <AlertDialogAction onClick={() => setGtaDateNotice(false)}>Got it</AlertDialogAction>
             </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={gtaDateAsk !== null} onOpenChange={(o) => !o && setGtaDateAsk(null)}>
+          <AlertDialogContent>
+            {(() => {
+              if (!gtaDateAsk) return null;
+              const windowPass = gtaPassOptions.find((p) => p.id === gtaDateAsk.id);
+              const isWindow = isGtaWindowPassId(gtaDateAsk.id);
+              const hourPass = GTA_HOUR_PASSES.find((p) => p.id === gtaDateAsk.id);
+              const minKey = gtaPassStartMin();
+              const maxKey = gtaPassStartMax();
+              return (
+                <>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      {isWindow ? "Which day do you want to play?" : "When should your pass start?"}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {isWindow
+                        ? `Your ${windowPass?.name ?? "GTA VI pass"} (${windowPass?.subtitle ?? ""}) is valid on the day you pick. GTA VI starts on 19 November, so choose 19 November or later.`
+                        : `Your ${hourPass ? `${hourPass.days}-day` : ""} validity starts on the day you pick. GTA VI starts on 19 November, so choose 19 November or later.`}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <div className="flex justify-center">
+                    <Calendar
+                      mode="single"
+                      selected={new Date(`${gtaDateAsk.date}T00:00:00`)}
+                      defaultMonth={new Date(`${gtaDateAsk.date}T00:00:00`)}
+                      onSelect={(d) => d && setGtaDateAsk({ ...gtaDateAsk, date: toDateKey(d) })}
+                      disabled={(d) => {
+                        const key = toDateKey(d);
+                        return key < minKey || key > maxKey;
+                      }}
+                      className={cn("pointer-events-auto rounded-2xl border border-pink/30 p-3")}
+                    />
+                  </div>
+                  <p className="text-center text-sm font-bold text-pink">
+                    {new Date(`${gtaDateAsk.date}T00:00:00`).toLocaleDateString("en-IN", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                    })}
+                  </p>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => {
+                        setGtaPassDates((prev) => ({ ...prev, [gtaDateAsk.id]: gtaDateAsk.date }));
+                        setPassQty(gtaDateAsk.id, gtaDateAsk.qty);
+                        setGtaDateAsk(null);
+                      }}
+                    >
+                      Confirm date
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </>
+              );
+            })()}
           </AlertDialogContent>
         </AlertDialog>
 
