@@ -556,6 +556,12 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
       else next[id] = n;
       return next;
     });
+  /** A GTA VI pass restored from a saved booking without a start day starts on the earliest day. */
+  useEffect(() => {
+    const missing = Object.keys(passes).filter((id) => id.startsWith("gta:") && !gtaPassDates[id]);
+    if (!missing.length) return;
+    setGtaPassDates((prev) => ({ ...prev, ...Object.fromEntries(missing.map((id) => [id, gtaPassStartMin()])) }));
+  }, [passes, gtaPassDates]);
   /** GTA VI passes ask for their start day the first time they are added. */
   const setGtaPassQty = (id: string, n: number) => {
     const max = isGtaWindowPassId(id) ? 1 : undefined;

@@ -7,6 +7,15 @@ import {
   GTA_HOUR_PASSES,
   gtaHourPassPrice,
   isGtaConsole,
+  GTA_DAY_PASS,
+  GTA_NIGHT_PASS,
+  gtaHourPassLabel,
+  gtaPassStartAllowed,
+  gtaPassStartMin,
+  gtaPassStartOf,
+  gtaWindowAllows,
+  gtaWindowPassLabel,
+  gtaWindowPassOf,
 } from "./gta";
 
 describe("GTA VI pricing", () => {
@@ -79,4 +88,33 @@ describe("GTA VI early bird (till 18 Nov 2026, IST)", () => {
     expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov19))).toEqual([1800, 3000, 5000, 10000]));
   it("hour passes keep the early-bird price on 18 Nov", () =>
     expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov18Late))).toEqual([1620, 2700, 4800, 8000]));
+});
+
+describe("GTA VI pass start dates", () => {
+  const before = new Date("2026-11-15T06:00:00Z");
+  const later = new Date("2026-11-25T06:00:00Z");
+  it("passes bought before launch can start no earlier than 19 Nov", () => {
+    expect(gtaPassStartMin(before)).toBe("2026-11-19");
+    expect(gtaPassStartAllowed("2026-11-18", before)).toBe(false);
+    expect(gtaPassStartAllowed("2026-11-22", before)).toBe(true);
+  });
+  it("passes bought after launch can start no earlier than today", () => {
+    expect(gtaPassStartAllowed("2026-11-24", later)).toBe(false);
+    expect(gtaPassStartAllowed("2026-11-25", later)).toBe(true);
+  });
+  it("reads the chosen start day and pass type from the pass name", () => {
+    expect(gtaPassStartOf(gtaHourPassLabel(GTA_HOUR_PASSES[0]!, "2026-11-21"))).toBe("2026-11-21");
+    expect(gtaWindowPassOf(gtaWindowPassLabel(GTA_DAY_PASS, "2026-11-21"))).toBe(GTA_DAY_PASS);
+    expect(gtaWindowPassOf(gtaWindowPassLabel(GTA_NIGHT_PASS, "2026-11-21"))).toBe(GTA_NIGHT_PASS);
+    expect(gtaWindowPassOf(gtaHourPassLabel(GTA_HOUR_PASSES[0]!, "2026-11-21"))).toBe(null);
+  });
+  it("Day Pass sessions must sit between 10 AM and 8 PM", () => {
+    expect(gtaWindowAllows(GTA_DAY_PASS, "10:00:00", 360)).toBe(true);
+    expect(gtaWindowAllows(GTA_DAY_PASS, "19:00:00", 120)).toBe(false);
+    expect(gtaWindowAllows(GTA_DAY_PASS, "09:00:00", 60)).toBe(false);
+  });
+  it("Night Pass sessions start from 8 PM", () => {
+    expect(gtaWindowAllows(GTA_NIGHT_PASS, "20:00:00", 120)).toBe(true);
+    expect(gtaWindowAllows(GTA_NIGHT_PASS, "19:00:00", 60)).toBe(false);
+  });
 });
