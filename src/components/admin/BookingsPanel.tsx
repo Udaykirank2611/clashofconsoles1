@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { passExpiryLabel } from "@/lib/booking/gta";
+import { isGtaBooking, passExpiryLabel } from "@/lib/booking/gta";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminButton, Panel, Pill, money } from "./primitives";
@@ -475,7 +475,11 @@ export function BookingsPanel({
             const displayedLevel = b.status === "completed" ? Math.max(1, visitLevel) : visitLevel + 1;
             const gameLabel = bookingGameLabel(b, serviceName);
             const experienceNames = b.station_id || cockpit.some((i) => i.station_id) ? [serviceName] : [];
-            const experienceTitle = gameLabel || serviceName;
+            // GTA VI sessions run on regular consoles — keep the console number visible.
+            const experienceTitle =
+              isGtaBooking(b.game_title) && b.station_id && stationName !== "—"
+                ? `${gameLabel} · ${stationName}`
+                : gameLabel || serviceName;
             const groupLabel = b.booking_type === "group" ? "Party Booking" : `Level ${displayedLevel}`;
             // Pass-only bookings have no gaming slot at all.
             const slot = bookingWindow(b);
