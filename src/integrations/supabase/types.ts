@@ -324,6 +324,7 @@ export type Database = {
           gaming_discount_amount: number
           group_members: number
           id: string
+          overflow_minutes: number
           pass_id: string | null
           pass_minutes: number
           payment_expires_at: string | null
@@ -365,6 +366,7 @@ export type Database = {
           gaming_discount_amount?: number
           group_members?: number
           id?: string
+          overflow_minutes?: number
           pass_id?: string | null
           pass_minutes?: number
           payment_expires_at?: string | null
@@ -406,6 +408,7 @@ export type Database = {
           gaming_discount_amount?: number
           group_members?: number
           id?: string
+          overflow_minutes?: number
           pass_id?: string | null
           pass_minutes?: number
           payment_expires_at?: string | null
