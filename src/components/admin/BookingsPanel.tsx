@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { passExpiryLabel } from "@/lib/booking/gta";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminButton, Panel, Pill, money } from "./primitives";
@@ -126,9 +127,15 @@ const bookingDetailsText = (b: AdminBooking, stationName: string) => {
       ? `Your Pass ID${b.membership_passes.length > 1 ? "s" : ""}:\n${b.membership_passes
           .map(
             (p) =>
-              `  • ${p.plan_name} — ${p.code} (valid till ${new Date(
-                `${p.expires_on}T00:00:00`,
-              ).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}${
+              `  • ${p.plan_name} — ${p.code} (${
+                passExpiryLabel(p.expires_on) === "No expiry"
+                  ? "no expiry"
+                  : `valid till ${new Date(`${p.expires_on}T00:00:00`).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}`
+              }${
                 p.remaining_minutes !== null
                   ? `, ${Math.round((p.remaining_minutes / 60) * 10) / 10} h left`
                   : p.remaining_uses !== null

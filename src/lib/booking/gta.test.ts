@@ -14,6 +14,11 @@ import {
   gtaPassStartMin,
   gtaPassStartOf,
   gtaWindowAllows,
+  gtaWindowStarts,
+  passExpiryLabel,
+  GTA_NO_EXPIRY,
+  splitAtMidnight,
+  sessionRangeLabel,
   gtaWindowPassLabel,
   gtaWindowPassOf,
 } from "./gta";
@@ -104,17 +109,33 @@ describe("GTA VI pass start dates", () => {
   });
   it("reads the chosen start day and pass type from the pass name", () => {
     expect(gtaPassStartOf(gtaHourPassLabel(GTA_HOUR_PASSES[0]!, "2026-11-21"))).toBe("2026-11-21");
-    expect(gtaWindowPassOf(gtaWindowPassLabel(GTA_DAY_PASS, "2026-11-21"))).toBe(GTA_DAY_PASS);
-    expect(gtaWindowPassOf(gtaWindowPassLabel(GTA_NIGHT_PASS, "2026-11-21"))).toBe(GTA_NIGHT_PASS);
+    expect(gtaWindowPassOf(gtaWindowPassLabel(GTA_DAY_PASS))).toBe(GTA_DAY_PASS);
+    expect(gtaWindowPassOf(gtaWindowPassLabel(GTA_NIGHT_PASS))).toBe(GTA_NIGHT_PASS);
     expect(gtaWindowPassOf(gtaHourPassLabel(GTA_HOUR_PASSES[0]!, "2026-11-21"))).toBe(null);
   });
-  it("Day Pass sessions must sit between 10 AM and 8 PM", () => {
-    expect(gtaWindowAllows(GTA_DAY_PASS, "10:00:00", 360)).toBe(true);
-    expect(gtaWindowAllows(GTA_DAY_PASS, "19:00:00", 120)).toBe(false);
-    expect(gtaWindowAllows(GTA_DAY_PASS, "09:00:00", 60)).toBe(false);
+  it("Day / Night Pass names carry no play day, so they never expire", () => {
+    expect(gtaPassStartOf(gtaWindowPassLabel(GTA_DAY_PASS))).toBe(null);
+    expect(passExpiryLabel(GTA_NO_EXPIRY)).toBe("No expiry");
+    expect(passExpiryLabel("2026-12-03")).toBe("2026-12-03");
   });
-  it("Night Pass sessions start from 8 PM", () => {
-    expect(gtaWindowAllows(GTA_NIGHT_PASS, "20:00:00", 120)).toBe(true);
-    expect(gtaWindowAllows(GTA_NIGHT_PASS, "19:00:00", 60)).toBe(false);
+  it("Day Pass is one 6-hour session between 10 AM and 8 PM", () => {
+    expect(gtaWindowAllows(GTA_DAY_PASS, "10:00:00", 360)).toBe(true);
+    expect(gtaWindowAllows(GTA_DAY_PASS, "14:00:00", 360)).toBe(true);
+    expect(gtaWindowAllows(GTA_DAY_PASS, "14:30:00", 360)).toBe(false);
+    expect(gtaWindowAllows(GTA_DAY_PASS, "10:00:00", 120)).toBe(false);
+    expect(gtaWindowAllows(GTA_DAY_PASS, "09:00:00", 360)).toBe(false);
+    expect(gtaWindowStarts(GTA_DAY_PASS, 60)).toEqual(["10:00:00", "11:00:00", "12:00:00", "13:00:00", "14:00:00"]);
+  });
+  it("Night Pass is one 6-hour session between 8 PM and 4 AM", () => {
+    expect(gtaWindowAllows(GTA_NIGHT_PASS, "20:00:00", 360)).toBe(true);
+    expect(gtaWindowAllows(GTA_NIGHT_PASS, "22:00:00", 360)).toBe(true);
+    expect(gtaWindowAllows(GTA_NIGHT_PASS, "22:30:00", 360)).toBe(false);
+    expect(gtaWindowAllows(GTA_NIGHT_PASS, "20:00:00", 120)).toBe(false);
+    expect(gtaWindowStarts(GTA_NIGHT_PASS, 60)).toEqual(["20:00:00", "21:00:00", "22:00:00"]);
+  });
+  it("a Night Pass session is split at midnight", () => {
+    expect(splitAtMidnight("20:00:00", 360)).toEqual({ sameDayMinutes: 239, overflowMinutes: 120 });
+    expect(splitAtMidnight("10:00:00", 360)).toEqual({ sameDayMinutes: 360, overflowMinutes: 0 });
+    expect(sessionRangeLabel("20:00:00", 360)).toBe("8:00 PM – 2:00 AM");
   });
 });

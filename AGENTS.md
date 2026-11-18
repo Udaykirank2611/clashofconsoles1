@@ -14,5 +14,5 @@
 - Transactions and reconciliation read each booking with its embedded ledger relation and paginate until an empty page; fail on read errors so incomplete requests never become false missing-ledger findings.
 
 - Import the logo and promotional poster as bundled PNG assets so deployments do not depend on Lovable-only asset URLs.
-- GTA VI bookings reuse the regular console rows (shared availability) and are priced only from the client-safe `src/lib/booking/gta.ts`, recomputed server-side; Day/Night Passes are issued passes whose play day and window are read from the pass name ("· From YYYY-MM-DD"), and Night Pass sessions are capped at midnight because bookings cannot cross it.
+- GTA VI bookings reuse the regular console rows (shared availability) and are priced only from the client-safe `src/lib/booking/gta.ts`, recomputed server-side; Day/Night Passes are issued passes whose window is read from the pass name; a session past midnight keeps its pre-midnight part on the booking row and stores the rest in `bookings.overflow_minutes`, which `get_slot_availability` and `complete_past_bookings` apply to the next day, because one booking row holds one date.
 - Keep the root `dom-guard` import and `translate="no"` on <html>: browser auto-translate/extensions move React text nodes and otherwise crash pages with removeChild NotFoundError.

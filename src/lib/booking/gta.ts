@@ -231,9 +231,16 @@ export const GTA_WINDOW_PASSES: GtaWindowPass[] = [
 
 export const isGtaWindowPassId = (id: string) => GTA_WINDOW_PASSES.some((w) => w.id === id);
 
-/** Booking line label; the database reads the hours and the play day from it. */
-export const gtaWindowPassLabel = (p: GtaFixedPass, start: string) =>
-  `GTA VI ${p.label} · ${GTA_WINDOW_PASS_HOURS} Hours · ${p.window} · From ${start}`;
+/** Booking line label; the database reads the hours from it. Day / Night Passes never expire. */
+export const gtaWindowPassLabel = (p: GtaFixedPass) =>
+  `GTA VI ${p.label} · ${GTA_WINDOW_PASS_HOURS} Hours · ${p.window}`;
+
+/** Expiry date stored on passes that never expire (Day / Night Pass). */
+export const GTA_NO_EXPIRY = "2099-12-31";
+
+/** "No expiry" for passes that never expire, otherwise the date itself. */
+export const passExpiryLabel = (expiresOn: string | null | undefined) =>
+  String(expiresOn ?? "") >= "2099-01-01" ? "No expiry" : String(expiresOn ?? "");
 
 /** Hour-pass booking line label with its chosen start date. */
 export const gtaHourPassLabel = (p: GtaHourPass, start: string) => `${gtaPassLabel(p)} · From ${start}`;
@@ -251,10 +258,47 @@ export const gtaWindowPassOf = (planName: string | null | undefined): GtaFixedPa
 };
 
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const toTime = (m: number) =>
+  `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00`;
 
-/** Minutes after midnight a Day / Night Pass window ends (Night Pass is capped at midnight). */
-export const gtaWindowEnd = (p: GtaFixedPass) => Math.min(24 * 60, toMin(p.start) + p.minutes);
+/** A Day / Night Pass is played as one 6-hour session — never less, never split. */
+export const GTA_WINDOW_SESSION_MINUTES = GTA_WINDOW_PASS_HOURS * 60;
 
-/** Does a session at `start` for `minutes` sit inside the Day / Night Pass window? */
+/** Minutes after midnight a Day / Night Pass window ends (Night Pass runs past midnight, to 4 AM). */
+export const gtaWindowEnd = (p: GtaFixedPass) => toMin(p.start) + p.minutes;
+
+/** Every start time from which the full 6 hours fit inside the pass window. */
+export function gtaWindowStarts(p: GtaFixedPass, stepMinutes = 30): string[] {
+  const step = Math.max(5, stepMinutes || 30);
+  const out: string[] = [];
+  for (let m = toMin(p.start); m + GTA_WINDOW_SESSION_MINUTES <= gtaWindowEnd(p); m += step) out.push(toTime(m));
+  return out;
+}
+
+/** Is this exactly one 6-hour session that sits inside the Day / Night Pass window? */
 export const gtaWindowAllows = (p: GtaFixedPass, start: string, minutes: number) =>
-  toMin(start) >= toMin(p.start) && toMin(start) + minutes <= gtaWindowEnd(p);
+  minutes === GTA_WINDOW_SESSION_MINUTES &&
+  toMin(start) >= toMin(p.start) &&
+  toMin(start) + minutes <= gtaWindowEnd(p);
+
+/**
+ * Bookings are stored on one date, so a session that runs past midnight is
+ * split: the part up to 11:59 PM stays on the booking day and the rest
+ * (`overflowMinutes`) blocks the console from 12 AM on the next day.
+ */
+export function splitAtMidnight(start: string, minutes: number) {
+  const s = toMin(start);
+  if (s + minutes <= 24 * 60) return { sameDayMinutes: minutes, overflowMinutes: 0 };
+  return { sameDayMinutes: 24 * 60 - 1 - s, overflowMinutes: s + minutes - 24 * 60 };
+}
+
+/** "8:00 PM – 2:00 AM" style label for a session. */
+export function sessionRangeLabel(start: string, minutes: number) {
+  const fmt = (m: number) => {
+    const h = Math.floor(m / 60) % 24;
+    const mm = String(m % 60).padStart(2, "0");
+    return `${h % 12 === 0 ? 12 : h % 12}:${mm} ${h < 12 ? "AM" : "PM"}`;
+  };
+  const s = toMin(start);
+  return `${fmt(s)} – ${fmt(s + minutes)}`;
+}

@@ -27,6 +27,9 @@ import {
   gtaWindowAllows,
   gtaWindowPassLabel,
   gtaWindowPassOf,
+  GTA_WINDOW_SESSION_MINUTES,
+  sessionRangeLabel,
+  splitAtMidnight,
 } from "@/lib/booking/gta";
 import type {
   AvailabilityEntry,
@@ -140,7 +143,7 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
           badge: "GTA VI",
           perks: [`${g.hours} hours on GTA VI consoles`, "1 player per booking", "Use across multiple visits"],
         });
-      // Day / Night Pass: bought like any other pass, played on the day the customer picks.
+      // Day / Night Pass: bought like any other pass, never expires, played as one 6-hour session.
       for (const w of GTA_WINDOW_PASSES)
         passes.push({
           id: w.id,
@@ -150,7 +153,7 @@ export const getCatalogue = createServerFn({ method: "GET" }).handler(
           subtitle: w.pass.window,
           price: gtaFixedPassPrice(w.pass),
           ...(gtaEarly ? { was: w.pass.was } : {}),
-          validity: "Valid on the day you choose",
+          validity: "No expiry · 6 hours in one session",
           badge: "GTA VI",
           perks: [
             `${GTA_WINDOW_PASS_HOURS} hours of GTA VI playtime`,
@@ -284,7 +287,8 @@ export const holdStation = createServerFn({ method: "POST" })
         station_id: h.stationId,
         booking_date: data.date,
         start_time: h.startTime,
-        end_time: addMinutes(h.startTime, h.durationMinutes),
+        // Locks live on one day; a Night Pass hold stops at 11:59 PM.
+        end_time: addMinutes(h.startTime, splitAtMidnight(h.startTime, h.durationMinutes).sameDayMinutes),
         session_token: data.sessionToken,
         expires_at: expiresAt,
       })),
@@ -763,7 +767,7 @@ export const createBooking = createServerFn({ method: "POST" })
         if (win && data.startTime && !gtaWindowAllows(win, data.startTime, data.durationMinutes ?? 0))
           return {
             ok: false,
-            message: `Your ${win.label} covers ${win.window}. Please pick a time inside that window.`,
+            message: `Your ${win.label} is played as one 6-hour session within ${win.window}. Please pick one of the start times shown.`,
           };
       }
     }
@@ -901,7 +905,14 @@ export const createBooking = createServerFn({ method: "POST" })
     const loyaltyPhone = normalizePhone(data.customer.phone);
     let rewardId: string | null = null;
     let rewardMinutes = 0;
-    if (data.useReward && hasSlot && !gtaFixed && (data.durationMinutes ?? 0) >= REWARD_MIN_BOOKING_MINUTES) {
+    const isWindowRedeem = isGta && Boolean(pass && gtaWindowPassOf(pass.plan_name));
+    if (
+      data.useReward &&
+      hasSlot &&
+      !gtaFixed &&
+      !isWindowRedeem &&
+      (data.durationMinutes ?? 0) >= REWARD_MIN_BOOKING_MINUTES
+    ) {
       const { data: reward } = await db
         .from("rewards")
         .select("id, minutes")
@@ -916,8 +927,18 @@ export const createBooking = createServerFn({ method: "POST" })
         rewardMinutes = Number(reward.minutes ?? 30);
       }
     }
+    /* Day / Night Pass redemption: one 6-hour session. A Night Pass runs past
+       midnight, so the part after 12 AM is stored as overflow on the next day. */
+    const windowPass = isGta && pass ? gtaWindowPassOf(pass.plan_name) : null;
+    const windowSplit =
+      windowPass && hasSlot ? splitAtMidnight(data.startTime!, GTA_WINDOW_SESSION_MINUTES) : null;
     /** Total minutes the station is blocked for: paid time + free reward time. */
-    const slotMinutes = gtaFixed ? gtaFixed.blockMinutes : (data.durationMinutes ?? 0) + rewardMinutes;
+    const slotMinutes = windowSplit
+      ? windowSplit.sameDayMinutes
+      : gtaFixed
+        ? gtaFixed.blockMinutes
+        : (data.durationMinutes ?? 0) + rewardMinutes;
+    const overflowMinutes = windowSplit?.overflowMinutes ?? 0;
 
     if (hasSlot && isRangeBusy(busy, data.stationId!, data.startTime!, slotMinutes)) {
       // The paid slot is fine and only the reward extension collides → tell the
@@ -935,6 +956,17 @@ export const createBooking = createServerFn({ method: "POST" })
     for (const e of extras) {
       const minutes = e.durationMinutes + (e.extraHours ?? 0) * 60;
       if (isRangeBusy(busy, e.stationId, e.startTime, minutes)) return { ok: false, message: TAKEN };
+    }
+    // The after-midnight part of a Night Pass must be free on the next day too.
+    if (hasSlot && overflowMinutes > 0) {
+      const next = new Date(`${data.date}T00:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      const { data: nextRows } = await db.rpc("get_slot_availability", {
+        _branch_id: data.branchId,
+        _date: next.toISOString().slice(0, 10),
+      });
+      if (isRangeBusy((nextRows ?? []) as unknown as AvailabilityEntry[], data.stationId!, "00:00:00", overflowMinutes))
+        return { ok: false, message: TAKEN };
     }
 
     /* Group Pass: every gaming experience at the branch must be free for the
@@ -1108,7 +1140,7 @@ export const createBooking = createServerFn({ method: "POST" })
           if (w) {
             const unit = gtaFixedPassPrice(w.pass);
             passLines.push({
-              label: gtaWindowPassLabel(w.pass, start),
+              label: gtaWindowPassLabel(w.pass),
               unit_price: unit,
               quantity: 1,
               line_total: unit,
@@ -1343,7 +1375,13 @@ export const createBooking = createServerFn({ method: "POST" })
             : null,
         reward_minutes: hasSlot ? rewardMinutes : 0,
         players: isGroup ? Math.min(4, data.groupMembers ?? 1) : data.players,
-        game_title: isGta ? gtaGameTitle(data.durationMinutes ?? 0) : data.gameTitle || null,
+        game_title:
+          windowPass && hasSlot
+            ? `GTA VI · ${windowPass.label} · ${sessionRangeLabel(data.startTime!, GTA_WINDOW_SESSION_MINUTES)}`
+            : isGta
+              ? gtaGameTitle(data.durationMinutes ?? 0)
+              : data.gameTitle || null,
+        overflow_minutes: overflowMinutes,
         customer_name: data.customer.fullName,
         customer_phone: data.customer.phone,
         customer_email: data.customer.email || null,

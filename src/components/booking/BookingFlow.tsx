@@ -158,6 +158,10 @@ import {
   gtaPassStartOf,
   gtaWindowEnd,
   gtaWindowPassOf,
+  gtaWindowStarts,
+  GTA_WINDOW_SESSION_MINUTES,
+  sessionRangeLabel,
+  splitAtMidnight,
   isGtaWindowPassId,
   GTA_HOUR_PASSES,
   gtaSessionPrice,
@@ -558,7 +562,9 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
     });
   /** A GTA VI pass restored from a saved booking without a start day starts on the earliest day. */
   useEffect(() => {
-    const missing = Object.keys(passes).filter((id) => id.startsWith("gta:") && !gtaPassDates[id]);
+    const missing = Object.keys(passes).filter(
+      (id) => id.startsWith("gta:") && !isGtaWindowPassId(id) && !gtaPassDates[id],
+    );
     if (!missing.length) return;
     setGtaPassDates((prev) => ({ ...prev, ...Object.fromEntries(missing.map((id) => [id, gtaPassStartMin()])) }));
   }, [passes, gtaPassDates]);
@@ -566,7 +572,8 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   const setGtaPassQty = (id: string, n: number) => {
     const max = isGtaWindowPassId(id) ? 1 : undefined;
     const qty = max !== undefined ? Math.min(n, max) : n;
-    if (qty > 0 && !gtaPassDates[id]) {
+    // Day / Night Passes never expire, so they need no start day.
+    if (qty > 0 && max === undefined && !gtaPassDates[id]) {
       setGtaDateAsk({ id, qty, date: gtaPassStartMin() });
       return;
     }
@@ -727,12 +734,15 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   );
 
   /** GTA VI: the Day / Night Pass run fixed windows (Night Pass past closing). */
+  /** A redeemed Day / Night Pass plays one 6-hour session inside its own window. */
+  const redeemWindow =
+    appliedPass && isGtaPass(appliedPass.pass.passType) ? gtaWindowPassOf(appliedPass.pass.planName) : null;
   const gtaSlotBlocked = useCallback(
     (targetId: string, slot: string, minutes: number) => {
       const fixed = gtaFixedPass(minutes);
       const block = fixed ? fixed.blockMinutes : minutes;
       if (isToday && timeToMinutes(slot) + SLOT_GRACE_MINUTES <= nowMinutes) return true;
-      if (!fixed && timeToMinutes(slot) + block > closeMinutes) return true;
+      if (!fixed && !redeemWindow && timeToMinutes(slot) + block > closeMinutes) return true;
       if (
         closedWindow &&
         timeToMinutes(slot) < closedWindow.end &&
@@ -741,7 +751,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
         return true;
       return isRangeBusy(busy, targetId, slot, block);
     },
-    [busy, closeMinutes, closedWindow, isToday, nowMinutes],
+    [busy, closeMinutes, closedWindow, isToday, nowMinutes, redeemWindow],
   );
   const mainSlotBlocked = gtaOn ? gtaSlotBlocked : slotBlocked;
 
@@ -1356,7 +1366,9 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                   {
                     stationId: station!.id,
                     startTime: startTime!,
-                    durationMinutes: gtaFixedSel ? gtaFixedSel.blockMinutes : durationMinutes!,
+                    durationMinutes: gtaFixedSel
+                      ? gtaFixedSel.blockMinutes
+                      : splitAtMidnight(startTime!, durationMinutes!).sameDayMinutes,
                   },
                 ]
               : []),
@@ -1997,7 +2009,9 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
             {appliedPass && !consoleReady && !comboBalances ? (
               <p className="rounded-2xl border border-amber-400/30 bg-amber-400/5 px-4 py-3 text-xs font-semibold text-amber-300">
-                Pick your console, day and time below to redeem this pass.
+                {redeemWindow
+                  ? `Your ${redeemWindow.label} is one 6-hour session (${redeemWindow.window}). Pick your day and a console — the 6 hours are locked in — then choose a start time.`
+                  : "Pick your console, day and time below to redeem this pass."}
               </p>
             ) : null}
 
@@ -2076,8 +2090,6 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                     const base =
                       toDateKey(days[days.length - 1]!) < GTA_BOOKING_START && gtaOn ? gtaStartDay : days[days.length - 1]!;
                     const lo = appliedGtaStart && appliedGtaStart > toDateKey(base) ? appliedGtaStart : null;
-                    const hi = appliedGtaWindow && appliedGtaPass ? appliedGtaPass.expiresOn : null;
-                    if (hi && hi >= (lo ?? "")) return new Date(`${hi}T00:00:00`);
                     return lo ? new Date(`${lo}T00:00:00`) : base;
                   })()}
                   blocked={holidayDates}
@@ -2233,23 +2245,22 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       slots={(() => {
                         const fixed = gtaFixedPass(durationMinutes);
                         if (gtaOn && fixed) return [fixed.start];
-                        // A redeemed Day / Night Pass only plays inside its window.
-                        if (appliedGtaWindow) {
-                          const from = timeToMinutes(appliedGtaWindow.start);
-                          const to = gtaWindowEnd(appliedGtaWindow);
-                          return slots.filter((t) => timeToMinutes(t) >= from && timeToMinutes(t) < to);
-                        }
+                        // A redeemed Day / Night Pass: only start times where all 6 hours fit its window.
+                        if (appliedGtaWindow) return gtaWindowStarts(appliedGtaWindow, branch?.slot_minutes ?? 30);
                         return slots;
                       })()}
                       durations={(() => {
                         // Only 1 Hour and 2 Hours here; Day / Night Pass are picked under GTA VI Passes.
                         const fixed = gtaOn ? gtaFixedPass(durationMinutes) : null;
                         if (fixed) return [{ minutes: fixed.minutes, label: `${fixed.label} · ${fixed.window}` }];
-                        // A Day / Night Pass can spend its 6 hours in one or more sessions.
+                        // A Day / Night Pass is always one 6-hour session.
                         if (appliedGtaWindow)
-                          return GTA_HOURLY_MINUTES.filter(
-                            (m) => appliedPass!.rules.maxMinutes == null || m <= appliedPass!.rules.maxMinutes,
-                          ).map((m) => ({ minutes: m, label: `${m / 60} Hour${m > 60 ? "s" : ""}` }));
+                          return [
+                            {
+                              minutes: GTA_WINDOW_SESSION_MINUTES,
+                              label: `6 Hours · ${appliedGtaWindow.label}`,
+                            },
+                          ];
                         return appliedPass
                           ? GTA_BOOKING_DURATIONS.filter(
                               (d) =>
@@ -2257,10 +2268,12 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                             )
                           : GTA_BOOKING_DURATIONS;
                       })()}
-                      priceFor={(m) => gtaSessionPrice(m)}
+                      priceFor={(m) => (appliedPass ? 0 : gtaSessionPrice(m))}
                       durationNote={(m) => {
                         const fixed = gtaFixedPass(m);
-                        if (!gtaEarlyBirdOn()) return null;
+                        if (appliedGtaWindow && startTime)
+                          return sessionRangeLabel(startTime, GTA_WINDOW_SESSION_MINUTES);
+                        if (appliedPass || !gtaEarlyBirdOn()) return null;
                         return `was ${inr(fixed ? fixed.was : gtaHourlyRegularPrice(m))}`;
                       }}
                       players={gtaOn ? 1 : null}
@@ -2294,18 +2307,23 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                           return;
                         }
                         setStartTime(null);
-                        setDurationMinutes(null);
+                        // A Day / Night Pass locks the 6 hours as soon as a console is picked.
+                        setDurationMinutes(appliedGtaWindow && id ? GTA_WINDOW_SESSION_MINUTES : null);
                       }}
                       enabled={gtaOn}
                       onToggle={closeGtaSession}
                       slotBlocked={gtaSlotBlocked}
                       timeBlocked={(slot, minutes) => {
                         if (isToday && timeToMinutes(slot) + SLOT_GRACE_MINUTES <= nowMinutes) return true;
-                        if (appliedGtaWindow && timeToMinutes(slot) + minutes > gtaWindowEnd(appliedGtaWindow))
-                          return true;
+                        if (appliedGtaWindow)
+                          return (
+                            minutes !== GTA_WINDOW_SESSION_MINUTES ||
+                            timeToMinutes(slot) < timeToMinutes(appliedGtaWindow.start) ||
+                            timeToMinutes(slot) + minutes > gtaWindowEnd(appliedGtaWindow)
+                          );
                         return !gtaFixedPass(minutes) && timeToMinutes(slot) + minutes > closeMinutes;
                       }}
-                      extraMinutes={useReward && rewardDurationOk ? rewardMinutes : 0}
+                      extraMinutes={useReward && rewardDurationOk && !appliedGtaWindow ? rewardMinutes : 0}
                     />
                     ) : null}
                   </div>

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { passExpiryLabel } from "@/lib/booking/gta";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -228,7 +229,7 @@ function BookingDetails() {
                         </button>
                       </div>
                       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                        <Info label="Valid until" value={p.expires_on} />
+                        <Info label="Valid until" value={passExpiryLabel(p.expires_on)} />
                         <Info
                           label="Balance"
                           value={

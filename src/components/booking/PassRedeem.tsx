@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { passExpiryLabel } from "@/lib/booking/gta";
 import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, Loader2, Ticket, X } from "lucide-react";
 import { toast } from "sonner";
@@ -110,14 +111,14 @@ export function PassRedeem({
 
         {pass.combo ? (
           <dl className="mt-4 grid gap-2 sm:grid-cols-4">
-            <Stat label="Valid until" value={pass.expiresOn} />
+            <Stat label="Valid until" value={passExpiryLabel(pass.expiresOn)} />
             {COMBO_GAMES.map((g) => (
               <Stat key={g} label={COMBO_GAME_LABELS[g]} value={hoursLabel(pass.combo![g] ?? 0)} />
             ))}
           </dl>
         ) : (
           <dl className="mt-4 grid gap-2 sm:grid-cols-3">
-            <Stat label="Valid until" value={pass.expiresOn} />
+            <Stat label="Valid until" value={passExpiryLabel(pass.expiresOn)} />
             <Stat
               label="Balance before"
               value={

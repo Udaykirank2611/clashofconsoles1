@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { passExpiryLabel } from "@/lib/booking/gta";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { BadgeCheck, CalendarClock, Check, Loader2, Plus, Search, Ticket, X } from "lucide-react";
@@ -165,7 +166,7 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
               <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat label="Pass ID" value={result.pass.code} />
                 <Stat label="Customer" value={`${result.pass.customerName} · ${result.pass.phone}`} />
-                <Stat label="Valid until" value={result.pass.expiresOn} />
+                <Stat label="Valid until" value={passExpiryLabel(result.pass.expiresOn)} />
                 <Stat label="Remaining" value={remainingLabel(result.pass)} />
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">{passRuleNote(result.pass)}</p>
@@ -288,7 +289,7 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
                           className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-surface hover:text-foreground"
                           title="Edit expiry date"
                         >
-                          {p.expiresOn}
+                          {passExpiryLabel(p.expiresOn)}
                           <CalendarClock className="size-3" />
                         </button>
                       )}
