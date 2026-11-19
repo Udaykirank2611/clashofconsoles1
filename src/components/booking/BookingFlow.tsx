@@ -3344,6 +3344,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
               </div>
 
+              {/* --- Student discount offer temporarily hidden; kept for reuse ---
               <div className="rounded-2xl border border-border bg-surface/50 p-4">
                 <label className="flex cursor-pointer items-start gap-3">
                   <input
@@ -3380,6 +3381,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                   </ul>
                 </div>
               </div>
+              --- end student discount offer --- */}
             </div>
 
 

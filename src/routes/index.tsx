@@ -27,6 +27,8 @@ import { GtaCountdownSection } from "@/components/site/GtaCountdown";
 
 // Kept referenced while the GTA VI section is temporarily commented out below.
 void GtaCountdownSection;
+// Kept referenced while the student offer section is temporarily commented out below.
+void StudentOffer;
 
 const TITLE = "Clash of Consoles — Gaming Cafe in Hyderabad";
 const DESC =
@@ -130,7 +132,9 @@ function Index() {
         <RateCard experiences={content.experiences} rates={content.rates} branches={content.branches} />
         <UnlimitedPass offer={content.unlimitedPass} />
         <SectionDivider variant="glow" />
+        {/* Student offer section temporarily hidden — restore by uncommenting.
         <StudentOffer offer={content.studentOffer} />
+        */}
 
         <WhyUs />
         <SectionDivider variant="beam" />
