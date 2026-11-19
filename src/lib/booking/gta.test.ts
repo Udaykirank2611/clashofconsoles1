@@ -30,11 +30,11 @@ describe("GTA VI pricing", () => {
   it("charges ₹450 for 2 hours till 18 Nov", () => expect(gtaSessionPrice(120, early)).toBe(450));
   it("charges ₹300 for 1 hour from 19 Nov", () => expect(gtaSessionPrice(60, after)).toBe(300));
   it("charges ₹500 for 2 hours from 19 Nov", () => expect(gtaSessionPrice(120, after)).toBe(500));
-  it("adds ₹300 for every hour after two", () => {
-    expect(gtaSessionPrice(180, early)).toBe(750);
-    expect(gtaSessionPrice(240, early)).toBe(1050);
+  it("adds ₹250 for every hour after two", () => {
+    expect(gtaSessionPrice(180, early)).toBe(700);
+    expect(gtaSessionPrice(240, early)).toBe(950);
   });
-  it("charges ₹300 per extension hour", () => expect(gtaExtensionPrice(60)).toBe(300));
+  it("charges ₹250 per extension hour", () => expect(gtaExtensionPrice(60)).toBe(250));
   it("Day and Night Pass cost the ₹1080 early-bird price", () => {
     const early = new Date("2026-11-12T06:00:00Z");
     expect(gtaSessionPrice(600, early)).toBe(1080);

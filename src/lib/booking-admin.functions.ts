@@ -279,7 +279,7 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
         ? toMinutes(String(booking.end_time)) - toMinutes(String(booking.start_time))
         : 0;
     const newMinutes = start !== null && end !== null ? end - start : 0;
-    /* GTA VI: longer sessions add ₹300 per extra hour; shorter hourly sessions
+    /* GTA VI: longer sessions add ₹250 per extra hour; shorter hourly sessions
        fall back to the GTA VI hourly price. */
     const { isGtaBooking, gtaExtensionPrice, gtaHourlyPrice } = await import("@/lib/booking/gta");
     const gtaTitle = booking.game_title as string | null;

@@ -37,7 +37,7 @@ export const GTA_TWO_HOURS = 450;
 export const GTA_ONE_HOUR_REGULAR = 300;
 export const GTA_TWO_HOURS_REGULAR = 500;
 /** Every hour after the first two, and every extension hour. */
-export const GTA_EXTRA_HOUR = 300;
+export const GTA_EXTRA_HOUR = 250;
 
 export interface GtaFixedPass {
   key: "day" | "night";
@@ -119,7 +119,7 @@ export const GTA_BOOKING_DURATIONS: { minutes: number; label: string }[] = [
 /**
  * Price of an hourly GTA VI session for a booking made at `now`:
  * early bird (till 18 Nov) 1 h ₹270, 2 h ₹450; regular 1 h ₹300, 2 h ₹500;
- * then +₹300 per hour.
+ * then +₹250 per hour.
  */
 export function gtaHourlyPrice(minutes: number, now: Date = new Date()) {
   const hours = Math.max(0, Math.round(minutes / 60));
@@ -141,7 +141,7 @@ export function gtaSessionPrice(minutes: number | null | undefined, now: Date = 
   return gtaHourlyPrice(minutes, now);
 }
 
-/** Extension price for a GTA VI booking: ₹300 for every extra hour. */
+/** Extension price for a GTA VI booking: ₹250 for every extra hour. */
 export const gtaExtensionPrice = (minutes: number) =>
   Math.round((Math.max(0, minutes) / 60) * GTA_EXTRA_HOUR);
 
