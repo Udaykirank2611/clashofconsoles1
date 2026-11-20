@@ -2,13 +2,14 @@ import { useMemo, useState } from "react";
 import { passExpiryLabel } from "@/lib/booking/gta";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { BadgeCheck, CalendarClock, Check, Loader2, Plus, Search, Ticket, X } from "lucide-react";
+import { BadgeCheck, CalendarClock, Check, Loader2, Minus, Pencil, Plus, Search, Ticket, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   lookupPass,
   listPasses,
   createCustomPass,
   updatePassExpiry,
+  updatePassHours,
 } from "@/lib/passes.functions";
 import { ModalPortal } from "./ModalPortal";
 import {
@@ -44,6 +45,99 @@ function comboCell(p: PassInfo, game: (typeof COMBO_GAMES)[number]) {
   return "—";
 }
 
+type HourField = "remaining" | (typeof COMBO_GAMES)[number];
+type HoursEdit = { id: string; field: HourField; minutes: number };
+
+/** "7 h 30 m" style label for the hours editor. */
+function hmLabel(minutes: number) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${m} m` : `${h} h`;
+}
+
+/** Starting value for the editor, rounded down to a 30-minute step. */
+const toStep = (minutes: number) => Math.max(0, Math.floor(minutes / 30) * 30);
+
+/** Click-to-edit hours cell: − / + in 30-minute steps, ✓ saves, ✕ cancels. */
+function HoursCell({
+  pass,
+  field,
+  minutes,
+  label,
+  editing,
+  saving,
+  onEdit,
+  onChange,
+  onSave,
+  onCancel,
+}: {
+  pass: PassInfo;
+  field: HourField;
+  minutes: number;
+  label: string;
+  editing: HoursEdit | null;
+  saving: boolean;
+  onEdit: (e: HoursEdit) => void;
+  onChange: (minutes: number) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
+  if (editing?.id === pass.id && editing.field === field) {
+    return (
+      <span className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-label="Remove 30 minutes"
+          disabled={editing.minutes <= 0}
+          onClick={() => onChange(Math.max(0, editing.minutes - 30))}
+          className="rounded-full border border-border p-1 disabled:opacity-40"
+        >
+          <Minus className="size-3" />
+        </button>
+        <span className="min-w-[4.5rem] text-center font-bold text-foreground">
+          {hmLabel(editing.minutes)}
+        </span>
+        <button
+          type="button"
+          aria-label="Add 30 minutes"
+          onClick={() => onChange(editing.minutes + 30)}
+          className="rounded-full border border-border p-1"
+        >
+          <Plus className="size-3" />
+        </button>
+        <button
+          type="button"
+          aria-label="Save hours"
+          disabled={saving}
+          onClick={onSave}
+          className="rounded-full border border-emerald-500/45 bg-emerald-400/25 p-1 text-emerald-950"
+        >
+          {saving ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
+        </button>
+        <button
+          type="button"
+          aria-label="Cancel"
+          onClick={onCancel}
+          className="rounded-full border border-border p-1"
+        >
+          <X className="size-3" />
+        </button>
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => onEdit({ id: pass.id, field, minutes: toStep(minutes) })}
+      className="inline-flex items-center gap-1.5 rounded-lg px-1.5 py-1 hover:bg-surface hover:text-foreground"
+      title="Edit hours"
+    >
+      {label}
+      <Pencil className="size-3 opacity-60" />
+    </button>
+  );
+}
+
 /** GTA VI balance cell: only GTA VI passes carry GTA VI hours. */
 function gtaCell(p: PassInfo) {
   return p.passType === "gta" && p.remainingMinutes !== null ? hoursLabel(p.remainingMinutes) : "—";
@@ -74,6 +168,9 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
   const [custom, setCustom] = useState(false);
   const [editing, setEditing] = useState<{ id: string; date: string } | null>(null);
   const [savingExpiry, setSavingExpiry] = useState(false);
+  const hoursFn = useServerFn(updatePassHours);
+  const [hoursEdit, setHoursEdit] = useState<HoursEdit | null>(null);
+  const [savingHours, setSavingHours] = useState(false);
 
   const refreshPasses = () => queryClient.invalidateQueries({ queryKey: ["admin-passes"] });
 
@@ -94,6 +191,36 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
     } finally {
       setSavingExpiry(false);
     }
+  };
+
+  const saveHours = async () => {
+    if (!hoursEdit) return;
+    setSavingHours(true);
+    try {
+      const res = await hoursFn({
+        data: { passId: hoursEdit.id, field: hoursEdit.field, minutes: hoursEdit.minutes },
+      });
+      if (!res.ok) {
+        toast.error(res.message ?? "Could not update the hours.");
+        return;
+      }
+      toast.success("Pass hours updated.");
+      setHoursEdit(null);
+      await refreshPasses();
+    } catch {
+      toast.error("Network problem — please try again.");
+    } finally {
+      setSavingHours(false);
+    }
+  };
+
+  const hoursProps = {
+    editing: hoursEdit,
+    saving: savingHours,
+    onEdit: setHoursEdit,
+    onChange: (minutes: number) => setHoursEdit((e) => (e ? { ...e, minutes } : e)),
+    onSave: () => void saveHours(),
+    onCancel: () => setHoursEdit(null),
   };
 
   const [query, setQuery] = useState("");
@@ -295,7 +422,19 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
                       )}
                     </td>
                     <td className="py-3 pr-3 font-semibold">
-                      {p.combo ? "Per game →" : remainingLabel(p)}
+                      {p.combo ? (
+                        "Per game →"
+                      ) : p.remainingMinutes !== null ? (
+                        <HoursCell
+                          pass={p}
+                          field="remaining"
+                          minutes={p.remainingMinutes}
+                          label={remainingLabel(p)}
+                          {...hoursProps}
+                        />
+                      ) : (
+                        remainingLabel(p)
+                      )}
                     </td>
                     {COMBO_GAMES.map((g) => (
                       <td
@@ -305,7 +444,17 @@ export function MembershipPassesPanel({ branchId }: { branchId: string }) {
                           p.combo ? "" : "text-muted-foreground",
                         )}
                       >
-                        {comboCell(p, g)}
+                        {p.combo ? (
+                          <HoursCell
+                            pass={p}
+                            field={g}
+                            minutes={p.combo[g] ?? 0}
+                            label={comboCell(p, g)}
+                            {...hoursProps}
+                          />
+                        ) : (
+                          comboCell(p, g)
+                        )}
                       </td>
                     ))}
                     <td

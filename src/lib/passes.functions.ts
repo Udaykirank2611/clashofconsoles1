@@ -297,6 +297,79 @@ export const updatePassExpiry = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Which balance column an admin hour edit targets. */
+const HOUR_FIELDS = {
+  remaining: "remaining_minutes",
+  console: "combo_console_minutes",
+  vr: "combo_vr_minutes",
+  driving_simulator: "combo_sim_minutes",
+} as const;
+
+/**
+ * Admin: set a pass's remaining hours (30-minute steps). The caller's own
+ * client reads the pass first so RLS limits edits to the admin's branch.
+ */
+export const updatePassHours = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) =>
+    z
+      .object({
+        passId: z.string().uuid(),
+        field: z.enum(["remaining", "console", "vr", "driving_simulator"]),
+        minutes: z
+          .number()
+          .int()
+          .min(0)
+          .max(100_000)
+          .refine((m) => m % 30 === 0, "Hours change in 30-minute steps only."),
+      })
+      .parse(i),
+  )
+  .handler(async ({ data, context }): Promise<{ ok: boolean; message?: string }> => {
+    const { data: row } = await context.supabase
+      .from("membership_passes")
+      .select(
+        "id, pass_type, status, expires_on, remaining_minutes, remaining_uses, combo_console_minutes, combo_vr_minutes, combo_sim_minutes",
+      )
+      .eq("id", data.passId)
+      .maybeSingle();
+    if (!row) return { ok: false, message: "Pass not found for this branch." };
+
+    const isCombo = row.pass_type === "combo";
+    if (isCombo && data.field === "remaining")
+      return { ok: false, message: "Edit a combo pass one game at a time." };
+    if (!isCombo && data.field !== "remaining")
+      return { ok: false, message: "This pass has no per-game hours." };
+    if (!isCombo && row.remaining_minutes === null)
+      return { ok: false, message: "This pass is not counted in hours." };
+
+    const column = HOUR_FIELDS[data.field];
+    const next = { ...row, [column]: data.minutes } as typeof row;
+    const balance = isCombo
+      ? Number(next.combo_console_minutes ?? 0) +
+        Number(next.combo_vr_minutes ?? 0) +
+        Number(next.combo_sim_minutes ?? 0)
+      : Number(next.remaining_minutes ?? 0);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const expired = Boolean(row.expires_on) && row.expires_on < today;
+    const status = balance <= 0 ? "used" : expired ? "expired" : "active";
+
+    const { adminClient } = await import("@/lib/booking/repository.server");
+    const { error } = await (await adminClient())
+      .from("membership_passes")
+      .update({ [column]: data.minutes, status } as {
+        remaining_minutes?: number;
+        combo_console_minutes?: number;
+        combo_vr_minutes?: number;
+        combo_sim_minutes?: number;
+        status: string;
+      })
+      .eq("id", data.passId);
+    if (error) return { ok: false, message: error.message };
+    return { ok: true };
+  });
+
 /** Admin: every pass issued for a branch, newest first. */
 export const listPasses = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
