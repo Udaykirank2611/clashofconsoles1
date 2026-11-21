@@ -97,11 +97,22 @@ export function PassGroup({
                 </div>
                 {p.perks.length ? (
                   <ul className="mt-3 space-y-1.5">
-                    {p.perks.slice(0, 4).map((perk) => (
-                      <li key={perk} className="flex gap-2 text-[0.7rem] text-muted-foreground">
-                        <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" />{perk}
-                      </li>
-                    ))}
+                    {p.perks.slice(0, 4).map((perk) => {
+                      const hours = /^(\d+\s*hours?)(.*)$/i.exec(perk);
+                      return (
+                        <li key={perk} className="flex gap-2 text-[0.7rem] text-muted-foreground">
+                          <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-cyan" />
+                          {hours ? (
+                            <span>
+                              <span className="font-black text-cyan">{hours[1]}</span>
+                              {hours[2]}
+                            </span>
+                          ) : (
+                            perk
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : null}
                 {note ? <div className="mt-3">{note}</div> : null}

@@ -79,8 +79,8 @@ describe("GTA VI hour passes", () => {
     expect(GTA_HOUR_PASSES.map((p) => [p.hours, p.was])).toEqual([
       [10, 1800],
       [20, 3000],
-      [40, 5000],
-      [80, 10000],
+      [40, 4800],
+      [80, 8000],
     ]));
 });
 
@@ -94,7 +94,7 @@ describe("GTA VI early bird (till 18 Nov 2026, IST)", () => {
     expect(gtaSessionPrice(480, nov19)).toBe(1200);
   });
   it("hour passes cost the regular price from 19 Nov", () =>
-    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov19))).toEqual([1800, 3000, 5000, 10000]));
+    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov19))).toEqual([1800, 3000, 4800, 8000]));
   it("hour passes keep the early-bird price on 18 Nov", () =>
     expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, nov18Late))).toEqual([1620, 2700, 4800, 8000]));
 });

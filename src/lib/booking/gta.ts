@@ -195,8 +195,8 @@ export interface GtaHourPass {
 export const GTA_HOUR_PASSES: GtaHourPass[] = [
   { id: "gta:10", hours: 10, price: 1620, was: 1800, days: 15 },
   { id: "gta:20", hours: 20, price: 2700, was: 3000, days: 25 },
-  { id: "gta:40", hours: 40, price: 4800, was: 5000, days: 45 },
-  { id: "gta:80", hours: 80, price: 8000, was: 10000, days: 100 },
+  { id: "gta:40", hours: 40, price: 4800, was: 4800, days: 45 },
+  { id: "gta:80", hours: 80, price: 8000, was: 8000, days: 100 },
 ];
 
 /** Hour-pass price for a booking made at `now`: early-bird price until 18 Nov, regular after. */
