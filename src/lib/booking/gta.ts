@@ -8,7 +8,7 @@
 
 /** Consoles that have GTA VI, per branch slug (matched by console name). */
 export const GTA_CONSOLES: Record<string, string[]> = {
-  vanasthalipuram: ["Console 1", "Console 3"],
+  vanasthalipuram: ["Console 1", "Console 2", "Console 3"],
   "sheriguda-ibp": ["Console 1", "Console 2"],
 };
 
@@ -141,9 +141,26 @@ export function gtaSessionPrice(minutes: number | null | undefined, now: Date = 
   return gtaHourlyPrice(minutes, now);
 }
 
-/** Extension price for a GTA VI booking: ₹250 for every extra hour. */
-export const gtaExtensionPrice = (minutes: number) =>
-  Math.round((Math.max(0, minutes) / 60) * GTA_EXTRA_HOUR);
+/**
+ * Price of an hourly GTA VI session of any length (half hours are charged at
+ * half the rate of the hour they fall in).
+ */
+export function gtaPriceForMinutes(minutes: number, now: Date = new Date()) {
+  const m = Math.max(0, minutes);
+  const full = Math.floor(m / 60);
+  const rest = m - full * 60;
+  const base = gtaHourlyPrice(full * 60, now);
+  if (!rest) return base;
+  return Math.round(base + ((gtaHourlyPrice((full + 1) * 60, now) - base) * rest) / 60);
+}
+
+/**
+ * Extension price for an hourly GTA VI booking: the new session price minus the
+ * current one, so 1 h → 2 h becomes the 2-hour price (₹300 + ₹200 = ₹500), and
+ * every hour after the first two adds ₹250.
+ */
+export const gtaExtensionPrice = (currentMinutes: number, extraMinutes: number, now: Date = new Date()) =>
+  Math.max(0, gtaPriceForMinutes(currentMinutes + Math.max(0, extraMinutes), now) - gtaPriceForMinutes(currentMinutes, now));
 
 /** Minutes a GTA VI duration actually blocks on the console. */
 export const gtaBlockMinutes = (minutes: number) => gtaFixedPass(minutes)?.blockMinutes ?? minutes;

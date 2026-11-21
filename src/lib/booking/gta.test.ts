@@ -34,7 +34,10 @@ describe("GTA VI pricing", () => {
     expect(gtaSessionPrice(180, early)).toBe(700);
     expect(gtaSessionPrice(240, early)).toBe(950);
   });
-  it("charges ₹250 per extension hour", () => expect(gtaExtensionPrice(60)).toBe(250));
+  it("extending 1 hour to 2 hours makes it ₹500 in total", () =>
+    expect(300 + gtaExtensionPrice(60, 60, after)).toBe(500));
+  it("charges ₹250 per extension hour after two hours", () =>
+    expect(gtaExtensionPrice(120, 60, after)).toBe(250));
   it("Day and Night Pass cost the ₹1080 early-bird price", () => {
     const early = new Date("2026-11-12T06:00:00Z");
     expect(gtaSessionPrice(600, early)).toBe(1080);
@@ -52,10 +55,11 @@ describe("GTA VI pricing", () => {
 
 describe("GTA VI consoles", () => {
   const c = (name: string) => ({ name, station_type: "console" });
-  it("Vanasthalipuram uses Console 1 and 3", () => {
+  it("Vanasthalipuram uses Console 1, 2 and 3", () => {
     expect(isGtaConsole("vanasthalipuram", c("Console 1"))).toBe(true);
     expect(isGtaConsole("vanasthalipuram", c("Console 3"))).toBe(true);
-    expect(isGtaConsole("vanasthalipuram", c("Console 2"))).toBe(false);
+    expect(isGtaConsole("vanasthalipuram", c("Console 2"))).toBe(true);
+    expect(isGtaConsole("vanasthalipuram", c("Console 4"))).toBe(false);
   });
   it("Sheriguda uses Console 1 and 2", () => {
     expect(isGtaConsole("sheriguda-ibp", c("Console 2"))).toBe(true);

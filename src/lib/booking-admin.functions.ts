@@ -288,7 +288,12 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
         const current = Number(booking.session_amount ?? 0);
         const next =
           newMinutes > oldMinutes
-            ? current + gtaExtensionPrice(newMinutes - oldMinutes)
+            ? current +
+              gtaExtensionPrice(
+                oldMinutes,
+                newMinutes - oldMinutes,
+                booking.created_at ? new Date(String(booking.created_at)) : new Date(),
+              )
             : String(gtaTitle).trim().toUpperCase() === "GTA VI"
               ? gtaHourlyPrice(newMinutes, booking.created_at ? new Date(String(booking.created_at)) : new Date())
               : current;
@@ -645,7 +650,11 @@ export const extendBookingSession = createServerFn({ method: "POST" })
     const price = passRow
       ? 0
       : gtaSession
-        ? gtaExtensionPrice(option.minutes)
+        ? gtaExtensionPrice(
+            currentMinutes,
+            option.minutes,
+            booking.created_at ? new Date(String(booking.created_at)) : new Date(),
+          )
       : await offerAdjustedExtensionPrice(
           baseStation,
           Number(booking.players ?? 1),
@@ -810,7 +819,7 @@ export const quoteExtension = createServerFn({ method: "POST" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: booking } = await supabaseAdmin
         .from("bookings")
-        .select("branch_id, players, station_id, start_time, end_time, total_amount, pass_id, booking_date, game_title")
+        .select("branch_id, players, station_id, start_time, end_time, total_amount, pass_id, booking_date, game_title, created_at")
         .eq("id", data.bookingId)
         .maybeSingle();
       if (!booking) return none;
@@ -869,7 +878,11 @@ export const quoteExtension = createServerFn({ method: "POST" })
       const { offerAdjustedExtensionPrice } = await import("@/lib/booking-admin.server");
       const { isGtaBooking, gtaExtensionPrice } = await import("@/lib/booking/gta");
       const price = isGtaBooking(booking.game_title as string | null)
-        ? gtaExtensionPrice(option.minutes)
+        ? gtaExtensionPrice(
+            current,
+            option.minutes,
+            booking.created_at ? new Date(String(booking.created_at)) : new Date(),
+          )
         : extStart
         ? await offerAdjustedExtensionPrice(
             station,
