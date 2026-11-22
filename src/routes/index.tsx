@@ -46,7 +46,6 @@ export const Route = createFileRoute("/")({
       { name: "twitter:image", content: "https://www.clashofconsoles.com/og-image.jpg" },
       { property: "og:url", content: "https://www.clashofconsoles.com/" },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: TITLE },
       { name: "twitter:description", content: DESC },
