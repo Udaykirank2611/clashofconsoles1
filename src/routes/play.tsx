@@ -14,6 +14,170 @@ import { Footer } from "@/components/site/Footer";
 import { Reveal } from "@/components/site/primitives";
 import { TiltCard } from "@/components/site/TiltCard";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Check, Gift, Lock, User } from "lucide-react";
+import { lookupCustomer, type LoyaltyCustomer } from "@/lib/loyalty.functions";
+
+/** Visit-by-visit rewards ladder shown on the Rewards panel (10-visit cycle). */
+const REWARDS_LIST = [
+  "Welcome to COC!",
+  "Free 15 Min Gaming",
+  "10% OFF on Gaming Session",
+  "Free 15 Min Gaming",
+  "Free Soft Drink",
+  "15% OFF on Gaming Session",
+  "Free 30 Min Gaming",
+  "Free Snack",
+  "20% OFF on Gaming Session",
+  "Free 1 Hour Gaming",
+];
+const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+
+function RewardsPanel() {
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [customer, setCustomer] = useState<LoyaltyCustomer | null>(null);
+
+  const check = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const res = await lookupCustomer({ data: { phone } });
+      if (!res.found || !res.customer) {
+        setCustomer(null);
+        setError("No visits found for this number yet. Book your first session to start earning!");
+      } else setCustomer(res.customer);
+    } catch {
+      setError("Please enter a valid 10-digit mobile number.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const total = customer?.totalVisits ?? 0;
+  const visits = customer ? (total > 0 && total % 10 === 0 ? 10 : total % 10) : 0;
+  const nextIdx = visits < 10 ? visits : -1;
+
+  return (
+    <div className="mt-10 space-y-5">
+      <div className="gradient-ring rounded-3xl border border-border bg-surface/90 p-6 backdrop-blur-xl sm:p-8">
+        {!customer ? (
+          <form onSubmit={check}>
+            <p className="text-xl font-black">Check your rewards</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Enter the mobile number you book with to see your visits and rewards.
+            </p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={14}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit mobile number"
+                className="flex-1 rounded-2xl border border-border bg-surface-2 px-4 py-3 text-base outline-none focus:border-primary"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-2xl bg-primary px-6 py-3 text-sm font-black uppercase tracking-[0.18em] text-primary-foreground disabled:opacity-60"
+              >
+                {busy ? "Checking…" : "Show rewards"}
+              </button>
+            </div>
+            {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
+          </form>
+        ) : (
+          <div>
+            <div className="flex items-center gap-4">
+              <span className="grid size-16 shrink-0 place-items-center rounded-full border-2 border-primary/60 bg-surface-2">
+                <User className="size-8" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-2xl font-black leading-tight">
+                  Welcome Back, {customer.name?.split(" ")[0] || "Gamer"}! 👑
+                </p>
+                <button
+                  type="button"
+                  onClick={() => { setCustomer(null); setPhone(""); }}
+                  className="mt-1 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground hover:text-primary"
+                >
+                  Change number
+                </button>
+              </div>
+            </div>
+            <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-5 text-center">
+              <div>
+                <p className="text-sm text-muted-foreground">Your Visits</p>
+                <p className="mt-1 text-4xl font-black">
+                  {visits} <span className="text-2xl text-muted-foreground">/ 10</span>
+                </p>
+              </div>
+              <div className="border-l border-border">
+                <p className="text-sm text-muted-foreground">Next Reward</p>
+                <p className="mt-2 flex items-center justify-center gap-2 text-base font-black sm:text-lg">
+                  <Gift className="size-6 text-primary" aria-hidden="true" />
+                  {nextIdx >= 0 ? REWARDS_LIST[nextIdx] : "All unlocked!"}
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-wrap justify-center gap-1.5 sm:gap-2">
+              {Array.from({ length: 10 }, (_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "grid size-7 place-items-center rounded-full border-2 text-xs font-bold sm:size-9",
+                    i < visits ? "border-cyan bg-cyan text-background" : "border-border text-muted-foreground",
+                  )}
+                >
+                  {i < visits ? <Check className="size-4" aria-hidden="true" /> : i + 1}
+                </span>
+              ))}
+            </div>
+            <p className="mt-5 text-center text-sm font-semibold">Keep visiting to unlock more rewards! 🚀</p>
+          </div>
+        )}
+      </div>
+
+      <div className="rounded-3xl border border-border bg-surface/80 p-5 backdrop-blur-xl sm:p-6">
+        <p className="flex items-center gap-2 text-xl font-black">
+          <Gift className="size-6 text-primary" aria-hidden="true" /> Your Rewards
+        </p>
+        <ul className="mt-4 space-y-2">
+          {REWARDS_LIST.map((r, i) => {
+            const done = customer && i < visits;
+            const next = customer && i === nextIdx;
+            return (
+              <li
+                key={i}
+                className={cn(
+                  "flex items-center gap-3 rounded-2xl border px-3 py-2.5",
+                  next ? "border-primary/60 bg-primary/15" : "border-border bg-surface-2/60",
+                )}
+              >
+                <span className="w-20 shrink-0 rounded-lg bg-surface px-2 py-1 text-center text-xs font-bold text-muted-foreground">
+                  {ordinal(i + 1)} Visit
+                </span>
+                <span className="flex-1 text-sm font-semibold">{r}</span>
+                {done ? (
+                  <span className="grid size-6 place-items-center rounded-full bg-cyan text-background">
+                    <Check className="size-4" aria-hidden="true" />
+                  </span>
+                ) : next ? (
+                  <Gift className="size-5 text-primary" aria-hidden="true" />
+                ) : (
+                  <Lock className="size-5 text-muted-foreground" aria-hidden="true" />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 const TITLE = "Play — Clash of Consoles Hyderabad";
 const DESC =
@@ -76,6 +240,7 @@ function CardFace({
 }
 
 function PlayPage() {
+  const [showRewards, setShowRewards] = useState(false);
   return (
     <div className="theme-neon-pink relative min-h-screen bg-background text-foreground">
       <AmbientBackground />
@@ -96,6 +261,8 @@ function PlayPage() {
           </p>
         </Reveal>
 
+        {showRewards && <RewardsPanel />}
+
         <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {/* 1 — Book Now */}
           <Reveal as="li" className="sm:col-span-2 lg:col-span-3">
@@ -114,7 +281,14 @@ function PlayPage() {
           {/* 2 — Rewards */}
           <Reveal as="li" delay={70}>
             <TiltCard max={9} glare contentClassName="group/tilt h-full">
-              <button type="button" className={CARD}>
+              <button
+                type="button"
+                className={CARD}
+                onClick={() => {
+                  setShowRewards(true);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
                 <CardFace
                   Icon={Ticket}
                   label="Rewards"
