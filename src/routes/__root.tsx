@@ -167,6 +167,7 @@ function TopGtaBanner() {
     path === "/games" ||
     path === "/menu" ||
     path === "/play" ||
+    path === "/play/rewards" ||
     path.startsWith("/admin")
   )
     return null;

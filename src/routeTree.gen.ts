@@ -24,6 +24,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as BookingReferenceRouteImport } from './routes/booking.$reference'
 import { Route as PayReferenceRouteImport } from './routes/pay.$reference'
+import { Route as PlayRewardsRouteImport } from './routes/play_.rewards'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -100,6 +101,11 @@ const PayReferenceRoute = PayReferenceRouteImport.update({
   path: '/pay/$reference',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlayRewardsRoute = PlayRewardsRouteImport.update({
+  id: '/play_/rewards',
+  path: '/play/rewards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/booking/$reference': typeof BookingReferenceRoute
   '/pay/$reference': typeof PayReferenceRoute
+  '/play/rewards': typeof PlayRewardsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/booking/$reference': typeof BookingReferenceRoute
   '/pay/$reference': typeof PayReferenceRoute
+  '/play/rewards': typeof PlayRewardsRoute
   '/admin': typeof AdminIndexRoute
 }
 export interface FileRoutesById {
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/booking/$reference': typeof BookingReferenceRoute
   '/pay/$reference': typeof PayReferenceRoute
+  '/play_/rewards': typeof PlayRewardsRoute
   '/admin/': typeof AdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/booking/$reference'
     | '/pay/$reference'
+    | '/play/rewards'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/booking/$reference'
     | '/pay/$reference'
+    | '/play/rewards'
     | '/admin'
   id:
     | '__root__'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/booking/$reference'
     | '/pay/$reference'
+    | '/play_/rewards'
     | '/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   BookingReferenceRoute: typeof BookingReferenceRoute
   PayReferenceRoute: typeof PayReferenceRoute
+  PlayRewardsRoute: typeof PlayRewardsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -328,6 +341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PayReferenceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/play_/rewards': {
+      id: '/play_/rewards'
+      path: '/play/rewards'
+      fullPath: '/play/rewards'
+      preLoaderRoute: typeof PlayRewardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -359,6 +379,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   BookingReferenceRoute: BookingReferenceRoute,
   PayReferenceRoute: PayReferenceRoute,
+  PlayRewardsRoute: PlayRewardsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
