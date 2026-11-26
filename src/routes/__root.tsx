@@ -162,7 +162,14 @@ function RootComponent() {
 // Pages with the site Navbar already show the banner inside it.
 function TopGtaBanner() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  if (path === "/" || path === "/games" || path === "/menu" || path.startsWith("/admin")) return null;
+  if (
+    path === "/" ||
+    path === "/games" ||
+    path === "/menu" ||
+    path === "/play" ||
+    path.startsWith("/admin")
+  )
+    return null;
   return (
     <div className="relative z-40 bg-background pt-3 pb-1">
       <GtaCountdownBanner />

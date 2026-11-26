@@ -14,6 +14,7 @@ import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as BookRouteImport } from './routes/book'
 import { Route as GamesRouteImport } from './routes/games'
 import { Route as MenuRouteImport } from './routes/menu'
+import { Route as PlayRouteImport } from './routes/play'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as RefundPolicyRouteImport } from './routes/refund-policy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -47,6 +48,11 @@ const GamesRoute = GamesRouteImport.update({
 const MenuRoute = MenuRouteImport.update({
   id: '/menu',
   path: '/menu',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayRoute = PlayRouteImport.update({
+  id: '/play',
+  path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/book': typeof BookRoute
   '/games': typeof GamesRoute
   '/menu': typeof MenuRoute
+  '/play': typeof PlayRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/book': typeof BookRoute
   '/games': typeof GamesRoute
   '/menu': typeof MenuRoute
+  '/play': typeof PlayRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/book': typeof BookRoute
   '/games': typeof GamesRoute
   '/menu': typeof MenuRoute
+  '/play': typeof PlayRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/refund-policy': typeof RefundPolicyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/games'
     | '/menu'
+    | '/play'
     | '/privacy-policy'
     | '/refund-policy'
     | '/sitemap.xml'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/games'
     | '/menu'
+    | '/play'
     | '/privacy-policy'
     | '/refund-policy'
     | '/sitemap.xml'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/book'
     | '/games'
     | '/menu'
+    | '/play'
     | '/privacy-policy'
     | '/refund-policy'
     | '/sitemap.xml'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   BookRoute: typeof BookRoute
   GamesRoute: typeof GamesRoute
   MenuRoute: typeof MenuRoute
+  PlayRoute: typeof PlayRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   RefundPolicyRoute: typeof RefundPolicyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -243,6 +256,13 @@ declare module '@tanstack/react-router' {
       path: '/menu'
       fullPath: '/menu'
       preLoaderRoute: typeof MenuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play': {
+      id: '/play'
+      path: '/play'
+      fullPath: '/play'
+      preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -331,6 +351,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookRoute: BookRoute,
   GamesRoute: GamesRoute,
   MenuRoute: MenuRoute,
+  PlayRoute: PlayRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   RefundPolicyRoute: RefundPolicyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
