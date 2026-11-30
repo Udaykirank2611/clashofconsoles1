@@ -42,3 +42,7 @@
 - [x] Add GTA VI special bookings (shared consoles, hourly/Day/Night pricing, GTA VI hour passes, ₹300 extensions)
 
 - [x] Separate GTA VI Passes group and 19 Nov GTA VI start date with popup
+- [ ] Add December 10 AM–4 PM PS5 (₹100/₹150/₹200/₹250 for 1–4 players), Cockpit ₹200 and VR ₹200 pricing with matching admin extensions
+- [ ] Remove complimentary items and November-only theatre/Diwali benefits for December
+- [ ] Apply December GTA VI session and pass prices while preserving November rates
+- [ ] Run focused December pricing tests and commit the changes

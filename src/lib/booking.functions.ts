@@ -4,7 +4,7 @@ import { addMinutes, computeBill, isRangeBusy, slotPrice } from "@/lib/booking/p
 import type { CouponCategory } from "@/lib/booking/pricing";
 
 import { rateFor } from "@/lib/booking/config";
-import { dussehraExperiencePrice, dussehraPs5Price, isTheatreFreeTier, OFFER_HOURLY_BY_TYPE, theatreFreeHourApplies } from "@/lib/booking/dussehra-offer";
+import { dussehraExperiencePrice, dussehraPs5Price, isTheatreFreeTier, offerHourlyFor, theatreFreeHourApplies } from "@/lib/booking/dussehra-offer";
 import { complimentaryAllowance, isComplimentaryItem } from "@/lib/booking/complimentary";
 import {
   GTA_CONSOLES,
@@ -1073,7 +1073,7 @@ export const createBooking = createServerFn({ method: "POST" })
       const appliedExtraHourPrice =
         offerPrice === null
           ? extraHourPrice
-          : (OFFER_HOURLY_BY_TYPE[st.station_type as keyof typeof OFFER_HOURLY_BY_TYPE] ?? extraHourPrice);
+          : (offerHourlyFor(st.station_type, 1, data.date) ?? extraHourPrice);
       return {
         station_id: st.id,
         label: covered

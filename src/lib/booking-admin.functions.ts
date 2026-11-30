@@ -921,11 +921,14 @@ export const addComplimentaryToBooking = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<AdminMoveResult> => {
     const { data: booking } = await context.supabase
       .from("bookings")
-      .select("id, branch_id, booking_type, pass_id")
+      .select("id, branch_id, booking_date, booking_type, pass_id")
       .eq("id", data.bookingId)
       .maybeSingle();
     if (!booking) return { ok: false, message: "You cannot edit this booking." };
     if (!data.items.length) return { ok: true };
+    const { isDussehraOfferDate } = await import("@/lib/booking/dussehra-offer");
+    if (!isDussehraOfferDate(String(booking.booking_date)))
+      return { ok: false, message: "Complimentary items ended with the November offer." };
     if (booking.booking_type === "group")
       return { ok: false, message: "Party bookings do not get complimentary items." };
     if (booking.pass_id || (await bookingBoughtPass(data.bookingId)))

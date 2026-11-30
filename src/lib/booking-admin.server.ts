@@ -273,10 +273,10 @@ export async function offerAdjustedExtensionPrice(
   branchId?: string,
   currentMinutes?: number,
 ): Promise<number> {
-  const { offerExtensionPrice, offerHourlyFor, isDussehraOfferDate } = await import(
+  const { offerExtensionPrice, offerHourlyFor, isOfferDate } = await import(
     "@/lib/booking/dussehra-offer"
   );
-  if (!isDussehraOfferDate(date)) return normalPrice;
+  if (!isOfferDate(date)) return normalPrice;
   let type: string = "console";
   if (stationId) {
     const { data: st } = await supabaseAdmin
@@ -286,7 +286,7 @@ export async function offerAdjustedExtensionPrice(
       .maybeSingle();
     type = st?.station_type ?? "console";
   }
-  const hourly = offerHourlyFor(type, players);
+  const hourly = offerHourlyFor(type, players, date);
   if (hourly === null) return normalPrice;
 
   const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -335,7 +335,7 @@ export async function offerAwareSessionPrice(
     type = st?.station_type ?? "console";
   }
   const p = Math.min(4, Math.max(1, Math.round(players || 1)));
-  if (offerHourlyFor(type, p) === null) return null;
+  if (offerHourlyFor(type, p, date) === null) return null;
   const normal =
     type === "console"
       ? await priceForMinutes(branchId, p, minutes)

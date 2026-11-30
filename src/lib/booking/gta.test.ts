@@ -6,6 +6,7 @@ import {
   gtaSessionPrice,
   GTA_HOUR_PASSES,
   gtaHourPassPrice,
+  gtaDecemberOn,
   isGtaConsole,
   GTA_DAY_PASS,
   GTA_NIGHT_PASS,
@@ -82,6 +83,34 @@ describe("GTA VI hour passes", () => {
       [40, 4800],
       [80, 8000],
     ]));
+});
+
+describe("GTA VI December 2026 prices (IST purchase date)", () => {
+  const december = new Date("2026-12-01T06:00:00Z");
+  const january = new Date("2027-01-01T06:00:00Z");
+  it("charges ₹250 for 1 hour and ₹450 for 2 hours", () => {
+    expect(gtaDecemberOn(december)).toBe(true);
+    expect(gtaSessionPrice(60, december)).toBe(250);
+    expect(gtaSessionPrice(120, december)).toBe(450);
+  });
+  it("extends 1 hour to the ₹450 two-hour total, then adds ₹250 per hour", () => {
+    expect(250 + gtaExtensionPrice(60, 60, december)).toBe(450);
+    expect(gtaExtensionPrice(120, 60, december)).toBe(250);
+    expect(gtaSessionPrice(180, december)).toBe(700);
+  });
+  it("charges 10h ₹1500, 20h ₹2600 and keeps 40h/80h unchanged", () => {
+    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, december))).toEqual([1500, 2600, 4800, 8000]);
+  });
+  it("charges Day and Night Passes at ₹999", () => {
+    expect(gtaSessionPrice(600, december)).toBe(999);
+    expect(gtaSessionPrice(480, december)).toBe(999);
+  });
+  it("returns to regular prices in January", () => {
+    expect(gtaSessionPrice(60, january)).toBe(300);
+    expect(gtaSessionPrice(120, january)).toBe(500);
+    expect(gtaSessionPrice(600, january)).toBe(1200);
+    expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, january))).toEqual([1800, 3000, 4800, 8000]);
+  });
 });
 
 describe("GTA VI early bird (till 18 Nov 2026, IST)", () => {

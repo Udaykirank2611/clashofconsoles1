@@ -33,9 +33,12 @@ export const GTA_HOURLY_MINUTES = [60, 120, 180, 240, 300, 360];
 /** Early-bird console prices (bookings made till 18 Nov). */
 export const GTA_ONE_HOUR = 270;
 export const GTA_TWO_HOURS = 450;
-/** Regular console prices, charged once the early-bird discount ends. */
+/** Regular console prices outside the early-bird and December offers. */
 export const GTA_ONE_HOUR_REGULAR = 300;
 export const GTA_TWO_HOURS_REGULAR = 500;
+/** December 2026 console prices for purchases made during December. */
+export const GTA_DECEMBER_ONE_HOUR = 250;
+export const GTA_DECEMBER_TWO_HOURS = 450;
 /** Every hour after the first two, and every extension hour. */
 export const GTA_EXTRA_HOUR = 250;
 
@@ -94,9 +97,15 @@ const istDate = (now: Date) => new Date(now.getTime() + 330 * 60_000).toISOStrin
 /** Is the early-bird price on for a booking made at `now` (judged by the booking day, not the play day)? */
 export const gtaEarlyBirdOn = (now: Date = new Date()) => istDate(now) <= GTA_EARLY_BIRD_END;
 
+/** December 2026 prices apply to purchases made from 1–31 December (IST). */
+export const gtaDecemberOn = (now: Date = new Date()) => {
+  const date = istDate(now);
+  return date >= "2026-12-01" && date <= "2026-12-31";
+};
+
 /** Day / Night Pass price for a booking made at `now`. */
 export const gtaFixedPassPrice = (p: GtaFixedPass, now: Date = new Date()) =>
-  gtaEarlyBirdOn(now) ? p.price : p.was;
+  gtaEarlyBirdOn(now) ? p.price : gtaDecemberOn(now) ? 999 : p.was;
 
 export const gtaFixedPass = (minutes: number | null | undefined) =>
   GTA_FIXED_PASSES.find((p) => p.minutes === minutes) ?? null;
@@ -118,15 +127,17 @@ export const GTA_BOOKING_DURATIONS: { minutes: number; label: string }[] = [
 
 /**
  * Price of an hourly GTA VI session for a booking made at `now`:
- * early bird (till 18 Nov) 1 h ₹270, 2 h ₹450; regular 1 h ₹300, 2 h ₹500;
- * then +₹250 per hour.
+ * early bird (till 18 Nov) 1 h ₹270, 2 h ₹450; December 1 h ₹250, 2 h ₹450;
+ * regular 1 h ₹300, 2 h ₹500; then +₹250 per hour.
  */
 export function gtaHourlyPrice(minutes: number, now: Date = new Date()) {
   const hours = Math.max(0, Math.round(minutes / 60));
   if (hours <= 0) return 0;
   const early = gtaEarlyBirdOn(now);
-  if (hours === 1) return early ? GTA_ONE_HOUR : GTA_ONE_HOUR_REGULAR;
-  return (early ? GTA_TWO_HOURS : GTA_TWO_HOURS_REGULAR) + (hours - 2) * GTA_EXTRA_HOUR;
+  const december = gtaDecemberOn(now);
+  if (hours === 1) return early ? GTA_ONE_HOUR : december ? GTA_DECEMBER_ONE_HOUR : GTA_ONE_HOUR_REGULAR;
+  const twoHours = early ? GTA_TWO_HOURS : december ? GTA_DECEMBER_TWO_HOURS : GTA_TWO_HOURS_REGULAR;
+  return twoHours + (hours - 2) * GTA_EXTRA_HOUR;
 }
 
 /** Regular (non early-bird) price of an hourly GTA VI session, shown crossed out. */
@@ -186,22 +197,25 @@ export const isGtaBooking = (gameTitle: string | null | undefined) =>
 export interface GtaHourPass {
   id: string;
   hours: number;
+  /** Early-bird price (till 18 Nov). */
   price: number;
-  /** Early-bird price (till 18 Nov) is `price`; the regular price after that is `was`. */
+  /** Price for purchases made during December 2026. */
+  decemberPrice: number;
+  /** Regular price outside the early-bird and December offers. */
   was: number;
   days: number;
 }
 
 export const GTA_HOUR_PASSES: GtaHourPass[] = [
-  { id: "gta:10", hours: 10, price: 1620, was: 1800, days: 15 },
-  { id: "gta:20", hours: 20, price: 2700, was: 3000, days: 25 },
-  { id: "gta:40", hours: 40, price: 4800, was: 4800, days: 45 },
-  { id: "gta:80", hours: 80, price: 8000, was: 8000, days: 100 },
+  { id: "gta:10", hours: 10, price: 1620, decemberPrice: 1500, was: 1800, days: 15 },
+  { id: "gta:20", hours: 20, price: 2700, decemberPrice: 2600, was: 3000, days: 25 },
+  { id: "gta:40", hours: 40, price: 4800, decemberPrice: 4800, was: 4800, days: 45 },
+  { id: "gta:80", hours: 80, price: 8000, decemberPrice: 8000, was: 8000, days: 100 },
 ];
 
-/** Hour-pass price for a booking made at `now`: early-bird price until 18 Nov, regular after. */
+/** Hour-pass price for a booking made at `now`: early bird, December, then regular. */
 export const gtaHourPassPrice = (p: GtaHourPass, now: Date = new Date()) =>
-  gtaEarlyBirdOn(now) ? p.price : p.was;
+  gtaEarlyBirdOn(now) ? p.price : gtaDecemberOn(now) ? p.decemberPrice : p.was;
 
 /** Booking line label; the database reads the hours and days from it. */
 export const gtaPassLabel = (p: GtaHourPass) => `GTA VI Pass · ${p.hours} Hours · ${p.days} Days`;
