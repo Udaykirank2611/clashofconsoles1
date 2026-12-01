@@ -1,3 +1,4 @@
+import { consoleDiscount } from "@/lib/loyalty";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export interface BookingTotals {
@@ -40,7 +41,10 @@ export async function recomputeBookingTotals(
 
   const gross = Number(booking.session_amount) + addons + food;
   const extra = Math.max(0, Math.round(extraBillDiscount));
-  const discount = Math.min(Number(booking.discount_amount ?? 0) + extra, gross);
+  const oldLoyalty = Number(booking.loyalty_discount_amount ?? 0);
+  const loyalty = consoleDiscount(Number(booking.session_amount), Number(booking.loyalty_percent ?? 0));
+  const discount = Math.min(Math.max(0, Number(booking.discount_amount ?? 0) - oldLoyalty) + loyalty + extra, gross);
+  const gamingDiscount = Math.max(0, Number(booking.gaming_discount_amount ?? 0) - oldLoyalty) + loyalty;
   const billDiscount = Number(booking.bill_discount_amount ?? 0) + extra;
   const taxable = Math.max(0, gross - discount);
   const tax = Math.round((taxable * Number(branch?.tax_percent ?? 0)) / 100);
@@ -52,6 +56,8 @@ export async function recomputeBookingTotals(
       addons_amount: addons,
       food_amount: food,
       discount_amount: discount,
+      gaming_discount_amount: gamingDiscount,
+      loyalty_discount_amount: loyalty,
       bill_discount_amount: billDiscount,
       tax_amount: tax,
       total_amount: total,

@@ -1,7 +1,8 @@
 import { Gift, Smartphone } from "lucide-react";
 import { Reveal } from "../primitives";
+import { consoleRewardForVisit } from "@/lib/loyalty";
 
-/** Compact loyalty banner: 5 completed gaming sessions earn 30 free minutes. */
+/** The same repeating console reward schedule used during booking. */
 export function LoyaltyOffer() {
   return (
     <section id="loyalty" className="relative py-12">
@@ -24,10 +25,7 @@ export function LoyaltyOffer() {
                   Play more, <span className="text-gradient">play free.</span>
                 </h2>
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {[
-                    { visit: "On Your 5th Visit", reward: "30 Minutes FREE" },
-                    { visit: "On Your 10th Visit", reward: "1 Hour FREE" },
-                  ].map((m) => (
+                  {Array.from({ length: 9 }, (_, i) => ({ visit: `On Visit ${i + 2}`, reward: consoleRewardForVisit(i + 2)?.label })).map((m) => (
                     <li
                       key={m.visit}
                       className="rounded-2xl border border-border bg-background/40 px-4 py-3"
@@ -41,8 +39,8 @@ export function LoyaltyOffer() {
                 </ul>
                 <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
                   <Smartphone className="size-3.5 shrink-0 text-cyan" aria-hidden="true" />
-                  Every game counts — consoles, racing, VR, snooker or theatre. The free time applies
-                  during that visit itself, tracked automatically by your phone number.
+                  Only paid PS5 and GTA VI console bookings count — not other games or pass redemptions.
+                  Rewards apply only on their matching visit. After visit 10, the cycle starts again.
                 </p>
               </div>
             </div>

@@ -1,3 +1,4 @@
+import { consoleRewardForVisit } from "@/lib/loyalty";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -442,7 +443,10 @@ function PaymentPage() {
                 {booking.tax_amount > 0 ? (
                   <BreakRow label="Taxes & fees" value={inr(booking.tax_amount)} />
                 ) : null}
-                {booking.reward_minutes ? (
+                {booking.loyalty_visit && consoleRewardForVisit(booking.loyalty_visit) ? (
+                  <BreakRow label={`Console visit ${booking.loyalty_visit} reward`} value={consoleRewardForVisit(booking.loyalty_visit)?.label ?? "—"} tone="green" />
+                ) : null}
+                {booking.reward_minutes && !booking.loyalty_visit ? (
                   <BreakRow
                     label={`Loyalty free time (${booking.reward_minutes} min)`}
                     value="Free"

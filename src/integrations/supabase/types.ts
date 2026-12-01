@@ -324,6 +324,10 @@ export type Database = {
           gaming_discount_amount: number
           group_members: number
           id: string
+          loyalty_counted: boolean
+          loyalty_discount_amount: number
+          loyalty_percent: number
+          loyalty_visit: number | null
           overflow_minutes: number
           pass_id: string | null
           pass_minutes: number
@@ -366,6 +370,10 @@ export type Database = {
           gaming_discount_amount?: number
           group_members?: number
           id?: string
+          loyalty_counted?: boolean
+          loyalty_discount_amount?: number
+          loyalty_percent?: number
+          loyalty_visit?: number | null
           overflow_minutes?: number
           pass_id?: string | null
           pass_minutes?: number
@@ -408,6 +416,10 @@ export type Database = {
           gaming_discount_amount?: number
           group_members?: number
           id?: string
+          loyalty_counted?: boolean
+          loyalty_discount_amount?: number
+          loyalty_percent?: number
+          loyalty_visit?: number | null
           overflow_minutes?: number
           pass_id?: string | null
           pass_minutes?: number
@@ -2117,6 +2129,7 @@ export type Database = {
     }
     Functions: {
       complete_past_bookings: { Args: never; Returns: undefined }
+      console_visit_reward: { Args: { _visit: number }; Returns: Json }
       expire_membership_passes: { Args: never; Returns: undefined }
       expire_stale_bookings: { Args: never; Returns: undefined }
       get_slot_availability: {

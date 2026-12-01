@@ -183,12 +183,12 @@ export function Offer() {
                 Members Offer
               </span>
               <h2 className="mt-8 text-balance text-3xl font-extrabold leading-tight sm:text-5xl">
-                Your 5th Visit
-                <span className="text-gradient block">Comes With Free Play</span>
+                Your Console Visits
+                <span className="text-gradient block">Come With Rewards</span>
               </h2>
               <p className="mx-auto mt-5 max-w-lg text-muted-foreground">
-                Every game counts — consoles, racing, VR, snooker or theatre. Your 5th visit gets 30
-                Minutes FREE and your 10th visit 1 Hour FREE, on that visit itself.
+                Paid PS5 and GTA VI console bookings earn free time, discounts and treats in a repeating
+                ten-visit cycle. Rewards apply only on their matching visit; other games and pass redemptions do not count.
               </p>
               <MagneticButton href="#contact" className="mt-9">
                 Claim Offer

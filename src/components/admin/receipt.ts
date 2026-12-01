@@ -1,3 +1,4 @@
+import { consoleRewardForVisit } from "@/lib/loyalty";
 import type { AdminBooking, AdminBookingItem } from "@/lib/admin/useBranchData";
 import { formatTime } from "@/lib/booking/pricing";
 import { inr, printReport, section } from "@/lib/reporting/format";
@@ -104,6 +105,7 @@ export function printBookingReceipt(
     ["Station / experience", b.station_id && stationName !== "—" ? stationName : experiences.map((i) => i.label).join(", ") || "—"],
     ["Game", b.game_title || "—"],
     ["Players", String(b.players)],
+    ...(b.loyalty_visit && consoleRewardForVisit(b.loyalty_visit) ? [["Console visit reward", consoleRewardForVisit(b.loyalty_visit)?.label ?? "—"] as [string, string]] : []),
     ["Status", b.status.replaceAll("_", " ")],
   ]);
 

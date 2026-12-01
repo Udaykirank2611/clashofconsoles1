@@ -1,3 +1,4 @@
+import { consoleDiscount } from "@/lib/loyalty";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -279,23 +280,25 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
         ? toMinutes(String(booking.end_time)) - toMinutes(String(booking.start_time))
         : 0;
     const newMinutes = start !== null && end !== null ? end - start : 0;
+    const gtaOldPaid = Math.max(0, oldMinutes - Number(booking.reward_minutes ?? 0));
+    const gtaNewPaid = Math.max(0, newMinutes - Number(booking.reward_minutes ?? 0));
     /* GTA VI: longer sessions add ₹250 per extra hour; shorter hourly sessions
        fall back to the GTA VI hourly price. */
     const { isGtaBooking, gtaExtensionPrice, gtaHourlyPrice } = await import("@/lib/booking/gta");
     const gtaTitle = booking.game_title as string | null;
     if (isGtaBooking(gtaTitle)) {
-      if (!booking.pass_id && oldMinutes > 0 && newMinutes > 0 && newMinutes !== oldMinutes) {
+      if (!booking.pass_id && gtaOldPaid > 0 && gtaNewPaid > 0 && gtaNewPaid !== gtaOldPaid) {
         const current = Number(booking.session_amount ?? 0);
         const next =
-          newMinutes > oldMinutes
+          gtaNewPaid > gtaOldPaid
             ? current +
               gtaExtensionPrice(
-                oldMinutes,
-                newMinutes - oldMinutes,
+                gtaOldPaid,
+                gtaNewPaid - gtaOldPaid,
                 booking.created_at ? new Date(String(booking.created_at)) : new Date(),
               )
             : String(gtaTitle).trim().toUpperCase() === "GTA VI"
-              ? gtaHourlyPrice(newMinutes, booking.created_at ? new Date(String(booking.created_at)) : new Date())
+              ? gtaHourlyPrice(gtaNewPaid, booking.created_at ? new Date(String(booking.created_at)) : new Date())
               : current;
         await supabaseAdmin.from("bookings").update({ session_amount: next }).eq("id", data.bookingId);
       }
@@ -606,6 +609,7 @@ export const extendBookingSession = createServerFn({ method: "POST" })
     if (!endTime || !baseStation) return { ok: false, message: "This booking has no timed session to extend." };
 
     const currentMinutes =
+      -Math.max(0, Number(booking.reward_minutes ?? 0)) +
       (booking.start_time && booking.end_time
         ? toMinutes(String(booking.end_time)) - toMinutes(String(booking.start_time))
         : 0) +
@@ -819,7 +823,7 @@ export const quoteExtension = createServerFn({ method: "POST" })
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: booking } = await supabaseAdmin
         .from("bookings")
-        .select("branch_id, players, station_id, start_time, end_time, total_amount, pass_id, booking_date, game_title, created_at")
+        .select("branch_id, players, station_id, start_time, end_time, total_amount, pass_id, booking_date, game_title, created_at, reward_minutes, loyalty_percent, loyalty_discount_amount, session_amount")
         .eq("id", data.bookingId)
         .maybeSingle();
       if (!booking) return none;
@@ -830,6 +834,7 @@ export const quoteExtension = createServerFn({ method: "POST" })
         .not("end_time", "is", null)
         .order("end_time", { ascending: false });
       const current =
+        -Math.max(0, Number(booking.reward_minutes ?? 0)) +
         (booking.start_time && booking.end_time
           ? toMinutes(String(booking.end_time)) - toMinutes(String(booking.start_time))
           : 0) +
@@ -900,7 +905,8 @@ export const quoteExtension = createServerFn({ method: "POST" })
         minutes: option.minutes,
         label: option.label,
         available: true,
-        newTotal: Number(booking.total_amount ?? 0) + price,
+        newTotal: Number(booking.total_amount ?? 0) + price -
+          (consoleDiscount(Number(booking.session_amount ?? 0) + price, Number(booking.loyalty_percent ?? 0)) - Number(booking.loyalty_discount_amount ?? 0)),
       };
     },
   );

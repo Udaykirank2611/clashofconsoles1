@@ -1,3 +1,4 @@
+import { consoleDiscount, isLoyaltyConsole } from "@/lib/loyalty";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FoodBanner } from "@/components/site/FoodBanner";
 import {
@@ -86,7 +87,6 @@ function DietMark({ nonVeg }: { nonVeg?: boolean }) {
 
 
 import {
-  REWARD_MIN_BOOKING_MINUTES,
   registerCustomer,
   rewardLabel,
   type LoyaltyCustomer,
@@ -365,7 +365,8 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   /** Visitor chose to skip the phone step — no loyalty rewards, phone collected at the end. */
   const [skippedPhone, setSkippedPhone] = useState(false);
 
-  const [useReward, setUseReward] = useState(false);
+  const [useReward, setUseReward] = useState(true);
+  const [checkoutRewardNotice, setCheckoutRewardNotice] = useState(false);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [date, setDate] = useState(() => toDateKey(new Date()));
   /* Re-render every minute so offer/non-offer price previews follow the live clock. */
@@ -1167,20 +1168,14 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
       : 0;
   const sessionAmount = passCoversSession ? 0 : fullSessionAmount;
 
-  /* Loyalty reward: free play time added on top of the booked session.
-     It never reduces the bill — the guest pays for the duration they booked. */
-  const rewardMinutes = customer?.reward?.minutes ?? 0;
-  const rewardDurationOk = Boolean(
-    durationMinutes && durationMinutes >= REWARD_MIN_BOOKING_MINUTES && !gtaFixedSel,
-  );
-  const rewardSlotFree = Boolean(
-    rewardMinutes &&
-      stationId &&
-      startTime &&
-      durationMinutes &&
-      !mainSlotBlocked(stationId, startTime, durationMinutes + rewardMinutes),
-  );
-  const rewardApplied = Boolean(useReward && rewardMinutes && rewardDurationOk && rewardSlotFree);
+  /* Rewards apply automatically to paid regular/GTA console sessions only. */
+  const rewardEligible = Boolean(stationId && durationMinutes && isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)));
+  const rewardMinutes = rewardEligible ? customer?.reward?.minutes ?? 0 : 0;
+  const rewardDurationOk = rewardEligible;
+  const rewardSlotFree = Boolean(rewardMinutes && stationId && startTime && durationMinutes &&
+    !mainSlotBlocked(stationId, startTime, durationMinutes + rewardMinutes));
+  const rewardApplied = Boolean(rewardEligible && rewardMinutes && rewardSlotFree);
+  const loyaltyDiscount = rewardEligible ? consoleDiscount(sessionAmount, customer?.reward?.percent ?? 0) : 0;
   const selectedExtras = useMemo(
     () =>
       Object.entries(extras)
@@ -1230,6 +1225,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
      student discount (20% of gaming only, min ₹1000 of gaming). */
   const bill = computeBill({
     gamingSubtotal,
+    loyaltyDiscount,
     foodSubtotal: foodAmount,
     coupon:
       coupon?.valid && coupon.discount
@@ -1329,6 +1325,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
           station?.id ?? "-",
           startTime ?? "-",
           durationMinutes ?? "-",
+          rewardMinutes,
           selectedExtras
             .filter((e) => e.startTime && e.durationMinutes)
             .map((e) => `${e.station!.id}|${e.startTime}|${e.durationMinutes}|${e.extraHours ?? 0}`)
@@ -1368,7 +1365,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                     startTime: startTime!,
                     durationMinutes: gtaFixedSel
                       ? gtaFixedSel.blockMinutes
-                      : splitAtMidnight(startTime!, durationMinutes!).sameDayMinutes,
+                      : splitAtMidnight(startTime!, durationMinutes! + rewardMinutes).sameDayMinutes,
                   },
                 ]
               : []),
@@ -1516,14 +1513,17 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      // Phone step was skipped — make sure the number exists in our customer
-      // roster now (visits are still credited when the session completes).
+      // A skipped phone gate still checks the reward before the final charge.
       if (!customer) {
-        try {
-          await registerFn({ data: { phone: form.phone.trim(), name: form.fullName.trim() } });
-        } catch {
-          /* non-blocking: the booking itself still records the phone number */
+        const registered = await registerFn({ data: { phone: form.phone.trim(), name: form.fullName.trim() } });
+        if (!registered.ok || !registered.customer) {
+          toast.error("Could not check your console visits. Please try again.");
+          return;
         }
+        setCustomer(registered.customer);
+        setCheckoutRewardNotice(true);
+        if (registered.customer.reward?.minutes && consoleReady) setStep(1);
+        return;
       }
 
       const res = await bookFn({
@@ -1873,6 +1873,15 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
   return (
     <div className="pb-40">
+      <AlertDialog open={checkoutRewardNotice} onOpenChange={setCheckoutRewardNotice}>
+        <AlertDialogContent className="w-[calc(100%_-_2rem)] max-w-md rounded-lg">
+          <AlertDialogTitle>🎁 Console visit {(customer?.totalVisits ?? 0) + 1}</AlertDialogTitle>
+          <AlertDialogDescription>{customer?.reward?.label ?? "Welcome! Your next console visit starts your reward cycle."}.
+            {" "}Rewards apply automatically to paid PS5/GTA VI console bookings only and expire at their matching visit.
+          </AlertDialogDescription>
+          <AlertDialogAction>OK</AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
       <StepProgress step={step} />
       {customer && step !== 2 ? <LoyaltyStrip customer={customer} /> : null}
 
@@ -2037,40 +2046,16 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
 
 
-            {rewardMinutes > 0 ? (
-              <div className="rounded-2xl border border-emerald-300/40 bg-emerald-300/5 px-4 py-3.5">
-                <label className="flex cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={useReward}
-                    onChange={(e) => setUseReward(e.target.checked)}
-                    className="size-4 accent-emerald-400"
-                  />
-                  <span className="text-sm font-bold text-emerald-200">
-                    Use My Reward · {rewardLabel(rewardMinutes)} FREE
-                    <span className="mt-0.5 block text-xs font-medium text-muted-foreground">
-                      Book at least 1 hour of gaming and we add {rewardLabel(rewardMinutes)} of free play
-                      right after your slot.
-                    </span>
-                  </span>
-                </label>
-                {useReward && durationMinutes && !rewardDurationOk ? (
-                  <p className="mt-2 text-xs font-semibold text-amber-300">
-                    A minimum 1 hour gaming booking is required to use your reward.
-                  </p>
-                ) : null}
-                {useReward && rewardDurationOk && stationId && startTime && !rewardSlotFree ? (
-                  <p className="mt-2 text-xs font-semibold text-amber-300">
-                    The next time slot is unavailable. Please select another booking time or continue
-                    without using your reward.
-                  </p>
+            {customer?.reward ? (
+              <div className="rounded-lg border border-cyan/40 bg-cyan/5 px-4 py-3.5">
+                <p className="text-sm font-bold text-cyan">🎁 {customer.reward.label} · console visit {customer.totalVisits + 1}</p>
+                {rewardMinutes > 0 && stationId && startTime && !rewardSlotFree ? (
+                  <p className="mt-2 text-xs font-semibold text-orange">Choose a time with space for your extra free minutes.</p>
                 ) : null}
                 {rewardApplied && durationMinutes ? (
-                  <p className="mt-2 text-xs font-semibold text-emerald-300">
-                    Total play time · {durationLabel(durationMinutes + rewardMinutes)} — you pay for{" "}
-                    {durationLabel(durationMinutes)} only.
-                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">Total play time · {durationLabel(durationMinutes + rewardMinutes)} — pay for {durationLabel(durationMinutes)} only.</p>
                 ) : null}
+                {loyaltyDiscount > 0 ? <p className="mt-2 text-xs text-muted-foreground">Console reward discount · {inr(loyaltyDiscount)}</p> : null}
               </div>
             ) : null}
 
@@ -2323,7 +2308,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                           );
                         return !gtaFixedPass(minutes) && timeToMinutes(slot) + minutes > closeMinutes;
                       }}
-                      extraMinutes={useReward && rewardDurationOk && !appliedGtaWindow ? rewardMinutes : 0}
+                      extraMinutes={rewardDurationOk && !appliedGtaWindow ? rewardMinutes : 0}
                     />
                     ) : null}
                   </div>
@@ -2550,7 +2535,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                   if (isToday && timeToMinutes(slot) + SLOT_GRACE_MINUTES <= nowMinutes) return true;
                   return timeToMinutes(slot) + minutes > closeMinutes;
                 }}
-                extraMinutes={useReward && rewardDurationOk ? rewardMinutes : 0}
+                extraMinutes={rewardDurationOk ? rewardMinutes : 0}
               />
               </div>
             ) : null}

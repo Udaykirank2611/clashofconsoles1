@@ -1,3 +1,4 @@
+import { consoleRewardForVisit, cycleVisit } from "@/lib/loyalty";
 import {
   DEFAULT_TEMPLATE,
   renderTemplate,
@@ -8,8 +9,7 @@ import {
 export function loyaltyTemplateKey(visits: number, rewardAvailable: boolean): LoyaltyTemplateKey {
   if (rewardAvailable) return "loyalty_reward";
   if (visits <= 0) return "loyalty_visit_0";
-  if (visits > 10) return "loyalty_visit_10plus";
-  return `loyalty_visit_${visits}` as LoyaltyTemplateKey;
+  return `loyalty_visit_${cycleVisit(visits)}` as LoyaltyTemplateKey;
 }
 
 /** Visit-milestone WhatsApp thank-you messages for the admin customer roster. */
@@ -23,15 +23,17 @@ export function loyaltyMessage(input: {
 }) {
   const name = input.name?.trim() || "there";
   const v = input.visits;
-  const reward = input.rewardMinutes ?? (v >= 10 ? 60 : 30);
+  const reward = consoleRewardForVisit(v + 1) ?? consoleRewardForVisit(v + 2);
   const key = loyaltyTemplateKey(v, input.rewardAvailable);
-  const left = v < 5 ? 5 - v : v < 10 ? 10 - v : 0;
+  const left = consoleRewardForVisit(v + 1) ? 1 : 2;
 
-  return renderTemplate(input.body || DEFAULT_TEMPLATE[key], {
+  // Old saved milestone copy must not advertise removed rewards.
+  const legacy = /(?:5th.*30\s*Minutes|any game counts|every game counts)/i.test(input.body ?? "");
+  return renderTemplate(!legacy && input.body ? input.body : DEFAULT_TEMPLATE[key], {
     name,
     visits: String(v),
     left: String(left),
-    reward: reward >= 60 ? "1 Hour FREE gaming" : `${reward} Minutes FREE gaming`,
+    reward: reward?.label ?? "console rewards",
   });
 }
 

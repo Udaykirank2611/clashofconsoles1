@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { consoleRewardForVisit } from "@/lib/loyalty";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Gift, Lock, Smartphone, Sparkles, Trophy, LoaderCircle } from "lucide-react";
@@ -52,22 +54,12 @@ function RewardsPage() {
 }
 
 /** Visit-by-visit rewards ladder shown on the Rewards panel (10-visit cycle). */
-const REWARDS_LIST = [
-  "Welcome to COC!",
-  "Free 15 Min Gaming",
-  "10% OFF on Gaming Session",
-  "Free 15 Min Gaming",
-  "Free Soft Drink",
-  "15% OFF on Gaming Session",
-  "Free 30 Min Gaming",
-  "Free Snack",
-  "20% OFF on Gaming Session",
-  "Free 1 Hour Gaming",
-];
+const REWARDS_LIST = Array.from({ length: 10 }, (_, i) => consoleRewardForVisit(i + 1)?.label ?? "Welcome to COC!");
 const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
 const REWARD_EMOJIS = ["👋", "🎮", "⚡", "🕹️", "🥤", "🔥", "⏱️", "🍟", "💎", "🏆"];
 
 function RewardsPanel() {
+  const lookupFn = useServerFn(lookupCustomer);
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -78,7 +70,7 @@ function RewardsPanel() {
     setError("");
     setBusy(true);
     try {
-      const res = await lookupCustomer({ data: { phone } });
+      const res = await lookupFn({ data: { phone } });
       if (!res.found || !res.customer) {
         setCustomer(null);
         setError("No visits found for this number yet. Book your first session to start earning!");
@@ -91,8 +83,8 @@ function RewardsPanel() {
   };
 
   const total = customer?.totalVisits ?? 0;
-  const visits = customer ? (total > 0 && total % 10 === 0 ? 10 : total % 10) : 0;
-  const nextIdx = visits < 10 ? visits : -1;
+  const visits = customer ? total % 10 : 0;
+  const nextIdx = visits;
 
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
@@ -131,7 +123,7 @@ function RewardsPanel() {
             {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
             <div className="mt-7 flex items-center gap-3 border-t border-foreground/15 pt-5">
               <span className="text-2xl" aria-hidden="true">✨</span>
-              <p className="text-xs leading-relaxed text-foreground/65">Gaming time, tasty treats & more.<br /><span className="font-bold text-foreground/90">Every visit counts.</span></p>
+              <p className="text-xs leading-relaxed text-foreground/65">Gaming time, tasty treats & more.<br /><span className="font-bold text-foreground/90">Only paid PS5 and GTA VI console visits count.</span></p>
             </div>
           </form>
         ) : (
@@ -182,7 +174,7 @@ function RewardsPanel() {
                 </span>
               ))}
             </div>
-            <p className="mt-5 text-center text-sm font-semibold">Keep visiting to unlock more rewards! 🚀</p>
+            <p className="mt-5 text-center text-sm font-semibold">Rewards apply only on their matching console visit. Your cycle restarts after visit 10. 🚀</p>
           </div>
         )}
       </section>
@@ -208,11 +200,11 @@ function RewardsPanel() {
                   {REWARD_EMOJIS[i]}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="mb-1 text-[10px] font-extrabold uppercase text-muted-foreground">{ordinal(i + 1)} Visit{next ? " · Up next" : done ? " · Unlocked" : ""}</p>
+                  <p className="mb-1 text-[10px] font-extrabold uppercase text-muted-foreground">{ordinal(i + 1)} Visit{next ? " · Up next" : done ? " · Past visit" : ""}</p>
                   <p className="text-sm font-extrabold leading-snug">{r}</p>
                 </div>
                 {done ? (
-                  <span aria-label="Unlocked" className="grid size-7 shrink-0 place-items-center rounded-full bg-cyan text-primary-foreground">
+                  <span aria-label="Past visit" className="grid size-7 shrink-0 place-items-center rounded-full bg-cyan text-primary-foreground">
                     <Check className="size-4" aria-hidden="true" />
                   </span>
                 ) : next ? (

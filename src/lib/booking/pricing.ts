@@ -125,6 +125,8 @@ export const STUDENT_RATE = 0.2;
 export function computeBill(opts: {
   gamingSubtotal: number;
   foodSubtotal: number;
+  /** Visit discount applies to the console portion only, before coupons. */
+  loyaltyDiscount?: number;
   coupon?: { category: CouponCategory; discount: number } | null;
   isStudent?: boolean;
   taxPercent?: number;
@@ -134,7 +136,8 @@ export function computeBill(opts: {
   const c = opts.coupon ?? null;
   const raw = c ? Math.max(0, Math.round(c.discount)) : 0;
 
-  const gamingDiscount = c?.category === "gaming" ? Math.min(raw, gamingSubtotal) : 0;
+  const loyalty = Math.min(gamingSubtotal, Math.max(0, Math.round(opts.loyaltyDiscount ?? 0)));
+  const gamingDiscount = loyalty + (c?.category === "gaming" ? Math.min(raw, gamingSubtotal - loyalty) : 0);
   const gamingTotal = gamingSubtotal - gamingDiscount;
 
   const foodDiscount = c?.category === "food" ? Math.min(raw, foodSubtotal) : 0;

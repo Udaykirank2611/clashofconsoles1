@@ -1,0 +1,30 @@
+/** Console-only rewards repeat every ten completed visits. */
+export type RewardKind = "minutes" | "discount" | "soft_drink" | "snack";
+export interface ConsoleReward {
+  kind: RewardKind;
+  minutes: number;
+  percent: number;
+  label: string;
+  expiresAtVisit: number;
+}
+export const cycleVisit = (visit: number) => ((Math.max(1, Math.floor(visit)) - 1) % 10) + 1;
+export function consoleRewardForVisit(visit: number): ConsoleReward | null {
+  const step = cycleVisit(visit);
+  const base = { minutes: 0, percent: 0, expiresAtVisit: visit };
+  if (step === 2 || step === 4 || step === 7 || step === 10) {
+    const minutes = step === 10 ? 60 : step === 7 ? 30 : 15;
+    return { ...base, kind: "minutes", minutes, label: `${minutes === 60 ? "1 hour" : `${minutes} minutes`} free console gaming` };
+  }
+  if (step === 3 || step === 6 || step === 9) {
+    const percent = step === 3 ? 10 : step === 6 ? 15 : 20;
+    return { ...base, kind: "discount", percent, label: `${percent}% off your console price` };
+  }
+  if (step === 5 || step === 8) {
+    return { ...base, kind: step === 5 ? "soft_drink" : "snack", label: step === 5 ? "Free soft drink" : "Free snack" };
+  }
+  return null;
+}
+export const consoleDiscount = (price: number, percent: number) =>
+  Math.round(Math.max(0, price) * Math.min(100, Math.max(0, percent)) / 100);
+export const isLoyaltyConsole = (stationType: string | null | undefined, group = false, passFunded = false) =>
+  stationType === "console" && !group && !passFunded;

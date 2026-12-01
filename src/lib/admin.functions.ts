@@ -1,3 +1,4 @@
+import { consoleRewardForVisit } from "@/lib/loyalty";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
@@ -185,6 +186,7 @@ export const listCustomers = createServerFn({ method: "GET" })
         totalVisits: number;
         rewardsAvailable: number;
         rewardMinutes: number | null;
+        rewardLabel: string | null;
         rewardStatus: "available" | "none";
         rewardExpiresAtVisit: number | null;
         createdAt: string | null;
@@ -204,15 +206,11 @@ export const listCustomers = createServerFn({ method: "GET" })
       if (!role) return [];
 
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const [{ data: customers }, { data: rewards }, { data: bookings }] = await Promise.all([
+      const [{ data: customers }, { data: bookings }] = await Promise.all([
         supabaseAdmin
           .from("customers")
           .select("phone, name, total_visits, created_at")
           .order("created_at", { ascending: false }),
-        supabaseAdmin
-          .from("rewards")
-          .select("phone, minutes, expires_at_visit")
-          .eq("status", "available"),
         supabaseAdmin
           .from("bookings")
           .select("customer_phone, booking_date, start_time, status, created_at")
@@ -220,14 +218,6 @@ export const listCustomers = createServerFn({ method: "GET" })
           .order("start_time", { ascending: false })
           .order("created_at", { ascending: false }),
       ]);
-      // A customer never holds more than one milestone reward.
-      const active = new Map<string, { minutes: number; expiresAtVisit: number | null }>();
-      for (const r of rewards ?? [])
-        active.set(r.phone, {
-          minutes: Number(r.minutes ?? 30),
-          expiresAtVisit: r.expires_at_visit === null ? null : Number(r.expires_at_visit),
-        });
-
       // Latest booking overall + latest completed booking, per phone.
       type B = { booking_date: string | null; start_time: string | null; status: string; created_at: string | null };
       const latest = new Map<string, B>();
@@ -259,8 +249,8 @@ export const listCustomers = createServerFn({ method: "GET" })
       };
 
       return (customers ?? []).map((c) => {
-        const reward = active.get(c.phone) ?? null;
         const visits = Number(c.total_visits ?? 0);
+        const reward = consoleRewardForVisit(visits + 1);
         const played = latestPlayed.get(c.phone);
         const last = latest.get(c.phone);
         return {
@@ -269,9 +259,10 @@ export const listCustomers = createServerFn({ method: "GET" })
           totalVisits: visits,
           rewardsAvailable: reward ? 1 : 0,
           rewardMinutes: reward?.minutes ?? null,
+          rewardLabel: reward?.label ?? null,
           rewardStatus: (reward ? "available" : "none") as "available" | "none",
           rewardExpiresAtVisit:
-            reward?.expiresAtVisit ?? (reward ? visits + (5 - (visits % 5)) : null),
+            reward?.expiresAtVisit ?? null,
           createdAt: (c as { created_at?: string | null }).created_at ?? null,
           lastPlayedDate: played?.booking_date ?? null,
           lastPlayedTime: played?.start_time ?? null,
@@ -317,22 +308,6 @@ export const updateCustomerVisits = createServerFn({ method: "POST" })
       .eq("phone", data.phone);
     if (error) return { ok: false, message: "Could not update this customer." };
 
-    // Keep the milestone reward in sync with the corrected visit count.
-    const visits = data.totalVisits;
-    const milestone = visits > 0 && visits % 5 === 0;
-    await supabaseAdmin
-      .from("rewards")
-      .update({ status: "expired" })
-      .eq("phone", data.phone)
-      .eq("status", "available");
-    if (milestone) {
-      await supabaseAdmin.from("rewards").insert({
-        phone: data.phone,
-        status: "available",
-        minutes: visits % 10 === 0 ? 60 : 30,
-        earned_at_visit: visits,
-        expires_at_visit: visits + 5,
-      });
-    }
+    // The customer visit trigger prepares the matching reward atomically.
     return { ok: true };
   });

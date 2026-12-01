@@ -1,3 +1,4 @@
+import { consoleRewardForVisit, consoleDiscount, isLoyaltyConsole } from "@/lib/loyalty";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { addMinutes, computeBill, isRangeBusy, slotPrice } from "@/lib/booking/pricing";
@@ -897,36 +898,16 @@ export const createBooking = createServerFn({ method: "POST" })
     );
     const TAKEN = "This slot has just become unavailable. Please choose another available time.";
     const NEXT_SLOT_BUSY =
-      "The next time slot is unavailable. Please select another booking time or continue without using your reward.";
+      "Choose a time with space for the extra free minutes from your console visit reward.";
 
-    /* Loyalty reward: it never discounts the bill — it extends the booked
-       gaming session, provided the immediately following slot is free. */
-    const { normalizePhone, REWARD_MIN_BOOKING_MINUTES } = await import("@/lib/loyalty.functions");
-    const loyaltyPhone = normalizePhone(data.customer.phone);
-    let rewardId: string | null = null;
-    let rewardMinutes = 0;
-    const isWindowRedeem = isGta && Boolean(pass && gtaWindowPassOf(pass.plan_name));
-    if (
-      data.useReward &&
-      hasSlot &&
-      !gtaFixed &&
-      !isWindowRedeem &&
-      (data.durationMinutes ?? 0) >= REWARD_MIN_BOOKING_MINUTES
-    ) {
-      const { data: reward } = await db
-        .from("rewards")
-        .select("id, minutes")
-        .eq("phone", loyaltyPhone)
-        .eq("status", "available")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (reward) {
-        rewardId = reward.id;
-        rewardMinutes = Number(reward.minutes ?? 30);
-      }
-    }
+    const loyaltyPhone = data.customer.phone.replace(/\D/g, "").slice(-10);
+    const loyaltyEligible = hasSlot && isLoyaltyConsole(station?.station_type, isGroup, Boolean(pass));
+    const { data: loyaltyCustomer, error: loyaltyError } = await db.from("customers")
+      .select("total_visits").eq("phone", loyaltyPhone).maybeSingle();
+    if (loyaltyError) return { ok: false, message: "Could not check your console visit reward. Please try again." };
+    const loyaltyVisit = loyaltyEligible ? Number(loyaltyCustomer?.total_visits ?? 0) + 1 : null;
+    const loyaltyReward = loyaltyVisit ? consoleRewardForVisit(loyaltyVisit) : null;
+    const rewardMinutes = loyaltyReward?.minutes ?? 0;
     /* Day / Night Pass redemption: one 6-hour session. A Night Pass runs past
        midnight, so the part after 12 AM is stored as overflow on the next day. */
     const windowPass = isGta && pass ? gtaWindowPassOf(pass.plan_name) : null;
@@ -1029,8 +1010,7 @@ export const createBooking = createServerFn({ method: "POST" })
         ) ??
         rateFor(rateRows, data.players, data.durationMinutes ?? 0));
 
-    // The reward is free play time, never a discount: the guest still pays the
-    // full price of the duration they booked. A Group Pass is a flat branch rate.
+    // Free minutes are uncharged; percentage rewards discount only the console price.
     const sessionAmount = pass ? 0 : isGroup ? groupRate!.price : fullSessionAmount;
 
 
@@ -1334,6 +1314,7 @@ export const createBooking = createServerFn({ method: "POST" })
        student discount (20% of the gaming portion only, min ₹1000 gaming). */
     const bill = computeBill({
       gamingSubtotal: gamingAmount,
+      loyaltyDiscount: consoleDiscount(sessionAmount, loyaltyReward?.percent ?? 0),
       foodSubtotal: foodAmount,
       coupon: couponId ? { category: couponCategory, discount: couponDiscount } : null,
       isStudent: Boolean(data.studentDiscount),
@@ -1374,6 +1355,9 @@ export const createBooking = createServerFn({ method: "POST" })
             ? addMinutes(data.startTime!, slotMinutes)
             : null,
         reward_minutes: hasSlot ? rewardMinutes : 0,
+        loyalty_visit: loyaltyVisit,
+        loyalty_percent: loyaltyReward?.percent ?? 0,
+        loyalty_discount_amount: consoleDiscount(sessionAmount, loyaltyReward?.percent ?? 0),
         players: isGroup ? Math.min(4, data.groupMembers ?? 1) : data.players,
         game_title:
           windowPass && hasSlot
@@ -1412,7 +1396,11 @@ export const createBooking = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (error || !booking)
-      return { ok: false, message: TAKEN };
+      return { ok: false, message: error?.message?.includes("LOYALTY_VISIT_RESERVED")
+        ? "Your console visit reward is already reserved for another booking. Complete or cancel that booking first."
+        : error?.message?.includes("LOYALTY_VISIT_CHANGED")
+          ? "Your console visit has changed. Please refresh and check your reward again."
+          : TAKEN };
 
     // Every object in a bulk PostgREST insert must have the same shape.  Food,
     // timed experiences and passes previously supplied different key sets, so
@@ -1489,14 +1477,6 @@ export const createBooking = createServerFn({ method: "POST" })
         return { ok: false, message: "Could not save the complete order. Please try again." };
       }
     }
-    // Attach the redeemed reward — it is only marked "used" once the booking completes.
-    if (rewardId) {
-      await db
-        .from("rewards")
-        .update({ booking_id: booking.id })
-        .eq("id", rewardId)
-        .eq("status", "available");
-    }
     /* Deduct from the pass only once the slot is safely reserved. */
     if (pass) {
       const minutes = data.durationMinutes ?? 0;
@@ -1572,6 +1552,8 @@ export const getPaymentDetails = createServerFn({ method: "POST" })
         end_time: string | null;
         players: number;
         reward_minutes: number;
+        loyalty_visit: number | null;
+        loyalty_discount_amount: number;
 
         customer_name: string;
         customer_phone: string;
@@ -1637,6 +1619,8 @@ export const getPaymentDetails = createServerFn({ method: "POST" })
           end_time: row["end_time"],
           players: row["players"],
           reward_minutes: Number(row["reward_minutes"] ?? 0),
+          loyalty_visit: row["loyalty_visit"] == null ? null : Number(row["loyalty_visit"]),
+          loyalty_discount_amount: Number(row["loyalty_discount_amount"] ?? 0),
 
           customer_name: row["customer_name"],
           customer_phone: row["customer_phone"],

@@ -16,3 +16,5 @@
 - Import the logo and promotional poster as bundled PNG assets so deployments do not depend on Lovable-only asset URLs.
 - GTA VI bookings reuse the regular console rows (shared availability) and are priced only from the client-safe `src/lib/booking/gta.ts`, recomputed server-side; Day/Night Passes are issued passes whose window is read from the pass name; a session past midnight keeps its pre-midnight part on the booking row and stores the rest in `bookings.overflow_minutes`, which `get_slot_availability` and `complete_past_bookings` apply to the next day, because one booking row holds one date.
 - Keep the root `dom-guard` import and `translate="no"` on <html>: browser auto-translate/extensions move React text nodes and otherwise crash pages with removeChild NotFoundError.
+
+- Keep the console loyalty schedule in the client-safe loyalty utility and mirror it in database visit triggers; store each booking’s visit/discount snapshot so free time and console-only discounts survive admin repricing.

@@ -1,3 +1,4 @@
+import { consoleRewardForVisit, isLoyaltyConsole } from "@/lib/loyalty";
 import { useEffect, useRef, useState } from "react";
 import { isGtaBooking, passExpiryLabel } from "@/lib/booking/gta";
 import { toast } from "sonner";
@@ -147,9 +148,11 @@ const bookingDetailsText = (b: AdminBooking, stationName: string) => {
       : "",
     b.payment_utr ? `UTR: ${b.payment_utr}` : "",
     b.special_instructions ? `Notes: ${b.special_instructions}` : "",
-    Number(b.reward_minutes)
-      ? `🎁 Loyalty reward applied: ${Number(b.reward_minutes)} minutes of FREE play added to this session.`
-      : "🎁 Loyalty: every game counts — your 5th visit comes with 30 Minutes FREE and your 10th visit with 1 Hour FREE (used on that visit itself).",
+    b.loyalty_visit && consoleRewardForVisit(b.loyalty_visit)
+      ? `🎁 Console visit ${b.loyalty_visit}: ${consoleRewardForVisit(b.loyalty_visit)?.label}.`
+      : Number(b.reward_minutes)
+        ? `🎁 Loyalty reward applied: ${Number(b.reward_minutes)} minutes of FREE play.`
+        : "🎁 Paid PS5/GTA VI console visits earn rewards in a repeating ten-visit cycle.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -472,7 +475,8 @@ export function BookingsPanel({
                   (b.booking_items.some((i) => i.kind === "food") ? "Food only" : "Passes only");
             const visitLevel = visitsByPhone.get(b.customer_phone.replace(/\D/g, "").slice(-10)) ?? 0;
             // Completed bookings are already counted in totalVisits.
-            const displayedLevel = b.status === "completed" ? Math.max(1, visitLevel) : visitLevel + 1;
+            const qualifies = isLoyaltyConsole(stations.find((s) => s.id === b.station_id)?.station_type, b.booking_type === "group", Boolean(b.pass_id));
+            const displayedLevel = b.loyalty_visit ?? (b.status === "completed" || !qualifies ? visitLevel : visitLevel + 1);
             const gameLabel = bookingGameLabel(b, serviceName);
             const experienceNames = b.station_id || cockpit.some((i) => i.station_id) ? [serviceName] : [];
             // GTA VI sessions run on regular consoles — keep the console number visible.
@@ -719,6 +723,7 @@ export function BookingsPanel({
                         />
 
                         {b.game_title ? <Detail label="Game" value={b.game_title} /> : null}
+                        {b.loyalty_visit && consoleRewardForVisit(b.loyalty_visit) ? <Detail label={`Console visit ${b.loyalty_visit} reward`} value={consoleRewardForVisit(b.loyalty_visit)?.label ?? "—"} /> : null}
                         <div className="rounded-2xl border border-border/70 bg-background/40 p-3">
                           <p className="mb-2 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-cyan">
                             Payment

@@ -7,10 +7,11 @@ import {
   lookupCustomer,
   registerCustomer,
   VISITS_PER_REWARD,
-  rewardLabel,
   type LoyaltyCustomer,
 } from "@/lib/loyalty.functions";
 import { Field } from "./ui";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogAction } from "@/components/ui/alert-dialog";
+import { consoleRewardForVisit } from "@/lib/loyalty";
 import { DiwaliCrackers } from "./DiwaliCrackers";
 import { isDussehraOfferDate } from "@/lib/booking/dussehra-offer";
 
@@ -32,6 +33,7 @@ export function PhoneGate({
   const registerFn = useServerFn(registerCustomer);
 
 
+  const [readyCustomer, setReadyCustomer] = useState<LoyaltyCustomer | null>(null);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [needsName, setNeedsName] = useState(false);
@@ -49,7 +51,7 @@ export function PhoneGate({
     try {
       const res = await lookupFn({ data: { phone: digits } });
       if (res.found && res.customer) {
-        onReady(res.customer);
+        setReadyCustomer(res.customer);
         return;
       }
       setNeedsName(true);
@@ -73,7 +75,7 @@ export function PhoneGate({
         toast.error(res.message ?? "Could not save your details.");
         return;
       }
-      onReady(res.customer);
+      setReadyCustomer(res.customer);
     } catch {
       toast.error("Network problem — please try again.");
     } finally {
@@ -83,6 +85,18 @@ export function PhoneGate({
 
   return (
     <div className="mx-auto max-w-lg">
+      <AlertDialog open={Boolean(readyCustomer)}>
+        <AlertDialogContent className="w-[calc(100%_-_2rem)] max-w-md rounded-lg">
+          <AlertDialogTitle>🎁 Your console visit {(readyCustomer?.totalVisits ?? 0) + 1}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {readyCustomer?.reward
+              ? `${readyCustomer.reward.label} on this console booking. Your reward applies automatically and is valid only for this visit.`
+              : "Welcome to your next console visit! Your second and fourth visits include 15 free minutes, with more rewards throughout the ten-visit cycle."}
+            {" "}Only paid PS5 and GTA VI console bookings count. Other games and pass redemptions do not use your visit or reward.
+          </AlertDialogDescription>
+          <AlertDialogAction onClick={() => { if (readyCustomer) onReady(readyCustomer); }}>OK</AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>
       {isDussehraOfferDate(todayIndia()) ? (
         <>
           <DiwaliCrackers />
@@ -105,7 +119,7 @@ export function PhoneGate({
             <>
               We use it to track your visits and unlock{" "}
               <span className="font-black text-pink drop-shadow-[0_0_14px_color-mix(in_oklab,var(--pink)_55%,transparent)]">
-                FREE GAMING
+                CONSOLE
               </span>{" "}
               rewards.
             </>
@@ -159,8 +173,7 @@ export function PhoneGate({
                 Skip for now
               </button>
               <p className="text-center text-[0.66rem] text-muted-foreground/80">
-                You'll still need to enter your number at checkout, and you won't be able to use the free
-                gaming reward on this booking.
+                You'll still need to enter your number at checkout so we can check your console visit reward.
               </p>
             </div>
           ) : null}
@@ -170,10 +183,8 @@ export function PhoneGate({
         <p className="mt-6 flex items-center gap-2 rounded-2xl border border-pink/35 bg-pink/8 px-4 py-3 text-[0.72rem] text-foreground/85 shadow-[0_0_40px_-24px_var(--pink)]">
           <Gift className="size-4 shrink-0 text-pink" />
           <span>
-            <span className="font-black text-pink">Free time</span> on your{" "}
-            <span className="font-black text-pink">{VISITS_PER_REWARD}th visit → 30 Minutes FREE</span> ·
-            on your <span className="font-black text-pink">10th visit → 1 Hour FREE</span>. Every game
-            counts.
+            Console rewards repeat every 10 visits: free time, discounts, a soft drink and a snack.
+            Only paid PS5 and GTA VI console bookings count.
           </span>
         </p>
       </div>
@@ -195,19 +206,14 @@ export function LoyaltyStrip({ customer }: { customer: LoyaltyCustomer }) {
         </span>
         {eligible ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-emerald-300/10 px-3 py-1 text-[0.65rem] font-bold text-emerald-300">
-            <Sparkles className="size-3" /> 🎉 You have a FREE {rewardLabel(customer.reward?.minutes ?? 30)}{" "}
-            Gaming Reward available
-            {customer.reward?.expiresAtVisit
-              ? ` · expires at visit ${customer.reward.expiresAtVisit}`
-              : ""}
-            .
+            <Sparkles className="size-3" /> {customer.reward?.label} · visit {customer.totalVisits + 1} only
           </span>
         ) : (
           <span className="flex items-center gap-2 text-[0.68rem] font-semibold text-cyan">
             {customer.cycleProgress} / {VISITS_PER_REWARD} visits
             <span className="text-muted-foreground">
               · your {customer.nextMilestoneVisit}th visit gets{" "}
-              {rewardLabel(customer.nextRewardMinutes)} free
+              {consoleRewardForVisit(customer.nextMilestoneVisit)?.label}
             </span>
           </span>
         )}

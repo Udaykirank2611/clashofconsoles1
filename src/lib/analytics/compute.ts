@@ -1,3 +1,4 @@
+import { consoleRewardForVisit } from "@/lib/loyalty";
 import type {
   AnalyticsResult,
   BranchCompareRow,
@@ -609,7 +610,7 @@ export function buildReportRows(
   type: ReportType,
   related?: {
     redemptions?: { coupon_code: string; discount_amount: number; category: string; booking_id: string; created_at: string }[];
-    rewards?: { status: string; booking_id: string | null; phone: string; minutes: number; created_at: string }[];
+    rewards?: { status: string; booking_id: string | null; phone: string; minutes: number; created_at: string; expires_at_visit?: number | null }[];
   },
 ): ReportRow[] {
   const rows: ReportRow[] = [];
@@ -657,7 +658,7 @@ export function buildReportRows(
         customer: fallback?.customer_name ?? "—",
         reference: booking?.reference ?? "—",
         kind: "Loyalty",
-        service: `${reward.minutes} free minutes · ${reward.status}`,
+        service: `${reward.minutes > 0 ? `${reward.minutes} free minutes` : consoleRewardForVisit(reward.expires_at_visit ?? 1)?.label ?? "Console reward"} · ${reward.status}`,
         amount: 0,
         discount: 0,
         finalAmount: 0,

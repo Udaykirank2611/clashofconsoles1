@@ -4,7 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { CalendarClock, Check, Copy, Gift, MessageCircle, Phone, Search } from "lucide-react";
 import { toast } from "sonner";
 import { listCustomers, updateCustomerVisits } from "@/lib/admin.functions";
-import { rewardLabel } from "@/lib/loyalty.functions";
 import { loyaltyMessage, loyaltyTemplateKey, whatsappLink } from "@/lib/loyalty-messages";
 import { useMessageTemplates } from "@/lib/message-templates";
 import { AdminButton, Panel } from "./primitives";
@@ -85,7 +84,7 @@ export function CustomersPanel() {
                 c.phone,
                 c.totalVisits,
                 c.totalVisits + 1,
-                c.rewardStatus === "available" ? rewardLabel(c.rewardMinutes ?? 30) : "—",
+                c.rewardStatus === "available" ? c.rewardLabel ?? "—" : "—",
                 c.rewardExpiresAtVisit ?? "—",
                 [c.lastPlayedDate, c.lastPlayedTime?.slice(0, 5)].filter(Boolean).join(" ") || "—",
                 [c.lastActivityDate, c.lastActivityReason].filter(Boolean).join(" · ") || "—",
@@ -145,7 +144,7 @@ export function CustomersPanel() {
               {c.rewardStatus === "available" ? (
                 <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-300/10 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-emerald-300">
                   <Gift className="size-3" />
-                  {rewardLabel(c.rewardMinutes ?? 30)}
+                  {c.rewardLabel ?? "—"}
                   <span className="font-medium normal-case tracking-normal text-muted-foreground">
                     Available · expires at {c.rewardExpiresAtVisit}th visit
                   </span>

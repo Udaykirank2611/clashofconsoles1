@@ -46,7 +46,7 @@
 - [x] Remove complimentary items and November-only theatre/Diwali benefits for December
 - [x] Apply December GTA VI session and pass prices while preserving November rates
 - [x] Run focused December pricing tests and commit the changes
-- [ ] Remove Vanasthalipuram Console 2 from GTA VI bookings
-- [ ] Replace loyalty visits and rewards with the console-only repeating 10-visit cycle
-- [ ] Show the customer's current reward after phone lookup and automatically apply it to console bookings
-- [ ] Update the rewards page and focused loyalty tests without editing images
+- [x] Remove Vanasthalipuram Console 2 from GTA VI bookings
+- [x] Replace loyalty visits and rewards with the console-only repeating 10-visit cycle
+- [x] Show the customer's current reward after phone lookup and automatically apply it to console bookings
+- [x] Update the rewards page and focused loyalty tests without editing images

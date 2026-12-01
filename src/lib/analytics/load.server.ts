@@ -182,7 +182,7 @@ export async function loadReport(
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: rewards } = await supabaseAdmin
         .from("rewards")
-        .select("status, booking_id, phone, minutes, created_at")
+        .select("status, booking_id, phone, minutes, created_at, expires_at_visit")
         .in("phone", phones.slice(0, 800))
         .gte("created_at", `${input.from}T00:00:00`)
         .lte("created_at", `${input.to}T23:59:59.999`);
@@ -191,6 +191,7 @@ export async function loadReport(
         booking_id: reward.booking_id,
         phone: reward.phone,
         minutes: Number(reward.minutes),
+        expires_at_visit: reward.expires_at_visit,
         created_at: reward.created_at,
       }));
     }

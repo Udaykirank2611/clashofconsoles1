@@ -43,6 +43,10 @@ export interface AdminBooking {
   players: number;
   booking_type?: string | null;
   reward_minutes?: number | null;
+  loyalty_visit?: number | null;
+  loyalty_percent?: number;
+  loyalty_discount_amount?: number;
+  pass_id?: string | null;
   game_title: string | null;
 
   status:
