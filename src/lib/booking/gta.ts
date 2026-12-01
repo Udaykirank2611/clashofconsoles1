@@ -8,7 +8,7 @@
 
 /** Consoles that have GTA VI, per branch slug (matched by console name). */
 export const GTA_CONSOLES: Record<string, string[]> = {
-  vanasthalipuram: ["Console 1", "Console 2", "Console 3"],
+  vanasthalipuram: ["Console 1", "Console 3"],
   "sheriguda-ibp": ["Console 1", "Console 2"],
 };
 

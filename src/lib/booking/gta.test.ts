@@ -56,10 +56,10 @@ describe("GTA VI pricing", () => {
 
 describe("GTA VI consoles", () => {
   const c = (name: string) => ({ name, station_type: "console" });
-  it("Vanasthalipuram uses Console 1, 2 and 3", () => {
+  it("Vanasthalipuram uses Console 1 and 3 only", () => {
     expect(isGtaConsole("vanasthalipuram", c("Console 1"))).toBe(true);
     expect(isGtaConsole("vanasthalipuram", c("Console 3"))).toBe(true);
-    expect(isGtaConsole("vanasthalipuram", c("Console 2"))).toBe(true);
+    expect(isGtaConsole("vanasthalipuram", c("Console 2"))).toBe(false);
     expect(isGtaConsole("vanasthalipuram", c("Console 4"))).toBe(false);
   });
   it("Sheriguda uses Console 1 and 2", () => {
