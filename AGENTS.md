@@ -18,3 +18,4 @@
 - Keep the root `dom-guard` import and `translate="no"` on <html>: browser auto-translate/extensions move React text nodes and otherwise crash pages with removeChild NotFoundError.
 
 - Keep the console loyalty schedule and time eligibility in the client-safe loyalty utility and mirror them in database visit triggers; store each booking’s visit/discount snapshot so free time and console-only discounts survive admin repricing.
+- Keep reward-dialog presentation separate from phone lookup and reward eligibility; show it from the selected console slot so notices never imply phone entry redeemed a reward.

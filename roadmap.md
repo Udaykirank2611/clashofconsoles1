@@ -52,3 +52,4 @@
 - [x] Update the rewards page and focused loyalty tests without editing images
 - [x] Exclude happy-hour console bookings from loyalty visits and rewards
 - [x] Replace popup poster while preserving all sizing and layout
+- [x] Match the console reward popup to the gold/purple reference and move it from phone entry to console timing selection ending after 4 PM

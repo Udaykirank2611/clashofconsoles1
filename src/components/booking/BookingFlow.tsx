@@ -41,6 +41,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Field, ImagePlaceholder, StatusTag } from "./ui";
 import { Chip, DurationCard, GameTile, SlotGrid } from "./parts";
 import { PhoneGate, LoyaltyStrip } from "./PhoneGate";
+import { ConsoleRewardPopup } from "./ConsoleRewardPopup";
 import { PassRedeem, type AppliedPass } from "./PassRedeem";
 import {
   PASS_TYPE_LABELS,
@@ -367,6 +368,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
   const [useReward, setUseReward] = useState(true);
   const [checkoutRewardNotice, setCheckoutRewardNotice] = useState(false);
+  const shownRewardSelection = useRef<string | null>(null);
   const [branchId, setBranchId] = useState<string | null>(null);
   const [date, setDate] = useState(() => toDateKey(new Date()));
   /* Re-render every minute so offer/non-offer price previews follow the live clock. */
@@ -1176,6 +1178,22 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
     !mainSlotBlocked(stationId, startTime, durationMinutes + rewardMinutes));
   const rewardApplied = Boolean(rewardEligible && rewardMinutes && rewardSlotFree);
   const loyaltyDiscount = rewardEligible ? consoleDiscount(sessionAmount, customer?.reward?.percent ?? 0) : 0;
+  // Show the notice only once for each selected paid console slot, not phone lookup.
+  const rewardNoticeSelection = customer?.reward && stationId && startTime && durationMinutes && players &&
+    isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)) &&
+    Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + durationMinutes > 16 * 60
+      ? `${customer.phone}:${customer.totalVisits}:${date}:${stationId}:${startTime}:${durationMinutes}`
+      : null;
+  useEffect(() => {
+    if (!rewardNoticeSelection) {
+      setCheckoutRewardNotice(false);
+      return;
+    }
+    if (shownRewardSelection.current !== rewardNoticeSelection) {
+      shownRewardSelection.current = rewardNoticeSelection;
+      setCheckoutRewardNotice(true);
+    }
+  }, [rewardNoticeSelection]);
   const selectedExtras = useMemo(
     () =>
       Object.entries(extras)
@@ -1521,8 +1539,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
           return;
         }
         setCustomer(registered.customer);
-        setCheckoutRewardNotice(true);
-        if (registered.customer.reward?.minutes && consoleReady) setStep(1);
+        if (registered.customer.reward?.minutes && consoleReady && loyaltyTimeEligible(startTime)) setStep(1);
         return;
       }
 
@@ -1873,15 +1890,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
   return (
     <div className="pb-40">
-      <AlertDialog open={checkoutRewardNotice} onOpenChange={setCheckoutRewardNotice}>
-        <AlertDialogContent className="w-[calc(100%_-_2rem)] max-w-md rounded-lg">
-          <AlertDialogTitle>🎁 Console visit {(customer?.totalVisits ?? 0) + 1}</AlertDialogTitle>
-          <AlertDialogDescription>{customer?.reward?.label ?? "Welcome! Your next console visit starts your reward cycle."}.
-            {" "}Rewards apply automatically to paid PS5/GTA VI console bookings starting at or after 4 PM and expire at their matching visit. Happy-hour bookings (10 AM–4 PM) do not count as visits or redeem rewards.
-          </AlertDialogDescription>
-          <AlertDialogAction>OK</AlertDialogAction>
-        </AlertDialogContent>
-      </AlertDialog>
+      {customer?.reward ? <ConsoleRewardPopup open={checkoutRewardNotice} onOpenChange={setCheckoutRewardNotice} visit={customer.totalVisits + 1} reward={customer.reward} eligible={rewardEligible} /> : null}
       <StepProgress step={step} />
       {customer && step !== 2 ? <LoyaltyStrip customer={customer} /> : null}
 

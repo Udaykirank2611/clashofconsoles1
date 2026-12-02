@@ -10,7 +10,6 @@ import {
   type LoyaltyCustomer,
 } from "@/lib/loyalty.functions";
 import { Field } from "./ui";
-import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { consoleRewardForVisit } from "@/lib/loyalty";
 import { DiwaliCrackers } from "./DiwaliCrackers";
 import { isDussehraOfferDate } from "@/lib/booking/dussehra-offer";
@@ -33,7 +32,6 @@ export function PhoneGate({
   const registerFn = useServerFn(registerCustomer);
 
 
-  const [readyCustomer, setReadyCustomer] = useState<LoyaltyCustomer | null>(null);
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [needsName, setNeedsName] = useState(false);
@@ -51,7 +49,7 @@ export function PhoneGate({
     try {
       const res = await lookupFn({ data: { phone: digits } });
       if (res.found && res.customer) {
-        setReadyCustomer(res.customer);
+        onReady(res.customer);
         return;
       }
       setNeedsName(true);
@@ -75,7 +73,7 @@ export function PhoneGate({
         toast.error(res.message ?? "Could not save your details.");
         return;
       }
-      setReadyCustomer(res.customer);
+      onReady(res.customer);
     } catch {
       toast.error("Network problem — please try again.");
     } finally {
@@ -85,18 +83,6 @@ export function PhoneGate({
 
   return (
     <div className="mx-auto max-w-lg">
-      <AlertDialog open={Boolean(readyCustomer)}>
-        <AlertDialogContent className="w-[calc(100%_-_2rem)] max-w-md rounded-lg">
-          <AlertDialogTitle>🎁 Your console visit {(readyCustomer?.totalVisits ?? 0) + 1}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {readyCustomer?.reward
-              ? `${readyCustomer.reward.label} on this console booking. Your reward applies automatically and is valid only for this visit.`
-              : "Welcome to your next console visit! Your second and fourth visits include 15 free minutes, with more rewards throughout the ten-visit cycle."}
-            {" "}Only paid PS5 and GTA VI console bookings starting at or after 4 PM count. Happy-hour bookings (10 AM–4 PM), other games and pass redemptions do not use your visit or reward.
-          </AlertDialogDescription>
-          <AlertDialogAction onClick={() => { if (readyCustomer) onReady(readyCustomer); }}>OK</AlertDialogAction>
-        </AlertDialogContent>
-      </AlertDialog>
       {isDussehraOfferDate(todayIndia()) ? (
         <>
           <DiwaliCrackers />

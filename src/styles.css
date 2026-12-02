@@ -4,6 +4,40 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Visit reward presentation is scoped to its dialog, independent of page themes. */
+.console-reward-popup {
+  --reward-gold: oklch(0.9 0.17 91);
+  --reward-ink: oklch(0.12 0.025 300);
+  --reward-purple: oklch(0.64 0.29 312);
+  --reward-pink: oklch(0.76 0.25 331);
+  --foreground: oklch(0.98 0.01 90);
+  color: var(--foreground);
+  background: linear-gradient(145deg, color-mix(in oklab, var(--reward-purple) 22%, var(--reward-ink)), var(--reward-ink) 40%, color-mix(in oklab, var(--reward-purple) 15%, var(--reward-ink)));
+  border: 2px solid var(--reward-purple);
+  box-shadow: inset 0 0 25px color-mix(in oklab, var(--reward-purple) 32%, transparent), 0 0 35px color-mix(in oklab, var(--reward-purple) 35%, transparent);
+  letter-spacing: 0;
+}
+.reward-gift-stage {
+  background: radial-gradient(ellipse at center, color-mix(in oklab, var(--reward-gold) 32%, transparent), transparent 65%);
+}
+.reward-gift { filter: drop-shadow(0 0 16px color-mix(in oklab, var(--reward-gold) 55%, transparent)); }
+.reward-prize {
+  border: 2px solid var(--reward-pink);
+  background: linear-gradient(150deg, color-mix(in oklab, var(--reward-purple) 24%, transparent), transparent 70%, color-mix(in oklab, var(--reward-gold) 12%, transparent));
+  box-shadow: 0 0 16px color-mix(in oklab, var(--reward-pink) 35%, transparent), inset 0 0 16px color-mix(in oklab, var(--reward-purple) 20%, transparent);
+}
+.reward-eligibility {
+  border: 1px solid color-mix(in oklab, var(--reward-pink) 65%, transparent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--reward-purple) 20%, transparent), transparent);
+}
+.reward-confirm {
+  color: var(--reward-ink);
+  background: linear-gradient(180deg, var(--reward-gold), oklch(0.8 0.18 80));
+  border: 2px solid color-mix(in oklab, var(--reward-gold) 75%, var(--foreground));
+  box-shadow: 0 0 22px color-mix(in oklab, var(--reward-gold) 30%, transparent);
+}
+.reward-confirm:hover { background: var(--reward-gold); }
+
 /*
  * Clash of Consoles — premium dark arena design system.
  * All colors are oklch tokens. Never hardcode colors in components.
