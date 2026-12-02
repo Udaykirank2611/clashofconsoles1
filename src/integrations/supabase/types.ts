@@ -28,6 +28,7 @@ export type Database = {
           user_id: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           branch?: string | null
           browser?: string | null
@@ -70,6 +71,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           body?: string
@@ -122,6 +124,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           is_disabled?: boolean
@@ -151,6 +154,7 @@ export type Database = {
           revoked_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           browser?: string | null
           device?: string | null
@@ -190,6 +194,7 @@ export type Database = {
           station_id: string | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           created_at?: string
@@ -260,6 +265,7 @@ export type Database = {
           upi_amount: number
           upi_provider: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string
           booking_id: string
@@ -350,6 +356,7 @@ export type Database = {
           total_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           addons_amount?: number
           bill_discount_amount?: number
@@ -484,6 +491,7 @@ export type Database = {
           start_time: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -533,6 +541,7 @@ export type Database = {
           tax_percent: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           city?: string
@@ -585,6 +594,7 @@ export type Database = {
           paid_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           branch_id: string
@@ -632,6 +642,7 @@ export type Database = {
           discount_amount: number
           id: string
         }
+        ComputedFields: never
         Insert: {
           booking_id: string
           branch_id: string
@@ -701,6 +712,7 @@ export type Database = {
           used_count: number
           value: number
         }
+        ComputedFields: never
         Insert: {
           active_days?: number[]
           active_end_time?: string | null
@@ -769,6 +781,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -796,6 +809,7 @@ export type Database = {
           phone: string
           total_visits: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -827,7 +841,7 @@ export type Database = {
           notes: string
           pending_bookings: number
           report_date: string
-          snapshot: Json
+          snapshot: NonNullable<Json>
           student_discounts: number
           total_bookings: number
           total_customers: number
@@ -835,6 +849,7 @@ export type Database = {
           updated_at: string
           upi_revenue: number
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           cancelled_bookings?: number
@@ -851,7 +866,7 @@ export type Database = {
           notes?: string
           pending_bookings?: number
           report_date: string
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           student_discounts?: number
           total_bookings?: number
           total_customers?: number
@@ -875,7 +890,7 @@ export type Database = {
           notes?: string
           pending_bookings?: number
           report_date?: string
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           student_discounts?: number
           total_bookings?: number
           total_customers?: number
@@ -907,6 +922,7 @@ export type Database = {
           paid_from: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           branch_id: string
@@ -953,6 +969,7 @@ export type Database = {
           opening_cash: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           balance_date: string
           branch_id: string
@@ -995,6 +1012,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1048,6 +1066,7 @@ export type Database = {
           station_type: Database["public"]["Enums"]["station_type"] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_ids?: string[]
           created_at?: string
@@ -1094,6 +1113,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           badge?: string
           created_at?: string
@@ -1137,6 +1157,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accent?: string
           created_at?: string
@@ -1176,6 +1197,7 @@ export type Database = {
           status: Database["public"]["Enums"]["station_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1230,6 +1252,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1282,6 +1305,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           badge?: string
           body?: string
@@ -1331,6 +1355,7 @@ export type Database = {
           points: number
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           created_at?: string
@@ -1388,6 +1413,7 @@ export type Database = {
           total_uses: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           code: string
@@ -1467,6 +1493,7 @@ export type Database = {
           updated_at: string
           validity: string
         }
+        ComputedFields: never
         Insert: {
           badge?: string
           branch_id: string
@@ -1520,6 +1547,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string
@@ -1559,6 +1587,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           category?: string
@@ -1602,6 +1631,7 @@ export type Database = {
           template_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           branch_id: string
@@ -1640,6 +1670,7 @@ export type Database = {
           updated_at: string
           upi_id: string
         }
+        ComputedFields: never
         Insert: {
           account_name?: string
           branch_id: string
@@ -1683,6 +1714,7 @@ export type Database = {
           provider_ref: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           booking_id: string
@@ -1723,6 +1755,7 @@ export type Database = {
           price: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1764,6 +1797,7 @@ export type Database = {
           start_time: string
           station_id: string
         }
+        ComputedFields: never
         Insert: {
           booking_date: string
           branch_id: string
@@ -1816,6 +1850,7 @@ export type Database = {
           phone: string
           status: Database["public"]["Enums"]["reward_status"]
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           created_at?: string
@@ -1866,6 +1901,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1909,6 +1945,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           key: string
@@ -1942,6 +1979,7 @@ export type Database = {
           updated_at: string
           validity: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           discount_percent?: number
@@ -1992,6 +2030,7 @@ export type Database = {
           station_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -2046,6 +2085,7 @@ export type Database = {
           station_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -2099,6 +2139,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           created_at?: string
@@ -2128,10 +2169,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      complete_past_bookings: { Args: never; Returns: undefined }
+      complete_past_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       console_visit_reward: { Args: { _visit: number }; Returns: Json }
-      expire_membership_passes: { Args: never; Returns: undefined }
-      expire_stale_bookings: { Args: never; Returns: undefined }
+      expire_membership_passes: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      expire_stale_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       get_slot_availability: {
         Args: { _branch_id: string; _date: string }
         Returns: {
@@ -2141,7 +2191,10 @@ export type Database = {
           station_id: string
         }[]
       }
-      next_booking_reference: { Args: never; Returns: string }
+      next_booking_reference: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       next_pass_code: { Args: { _prefix: string }; Returns: string }
     }
     Enums: {
