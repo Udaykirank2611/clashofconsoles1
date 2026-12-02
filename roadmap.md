@@ -50,3 +50,5 @@
 - [x] Replace loyalty visits and rewards with the console-only repeating 10-visit cycle
 - [x] Show the customer's current reward after phone lookup and automatically apply it to console bookings
 - [x] Update the rewards page and focused loyalty tests without editing images
+- [x] Exclude happy-hour console bookings from loyalty visits and rewards
+- [x] Replace popup poster while preserving all sizing and layout

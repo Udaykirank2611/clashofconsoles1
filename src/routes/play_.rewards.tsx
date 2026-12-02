@@ -174,7 +174,7 @@ function RewardsPanel() {
                 </span>
               ))}
             </div>
-            <p className="mt-5 text-center text-sm font-semibold">Rewards apply only on their matching console visit. Your cycle restarts after visit 10. 🚀</p>
+            <p className="mt-5 text-center text-sm font-semibold">Only paid console bookings starting at or after 4 PM count and redeem rewards. Happy-hour bookings (10 AM–4 PM) are excluded. Rewards apply only on their matching visit. Your cycle restarts after visit 10. 🚀</p>
           </div>
         )}
       </section>

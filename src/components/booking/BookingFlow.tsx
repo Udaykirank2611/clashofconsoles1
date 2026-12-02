@@ -1,4 +1,4 @@
-import { consoleDiscount, isLoyaltyConsole } from "@/lib/loyalty";
+import { consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible } from "@/lib/loyalty";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FoodBanner } from "@/components/site/FoodBanner";
 import {
@@ -1169,7 +1169,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   const sessionAmount = passCoversSession ? 0 : fullSessionAmount;
 
   /* Rewards apply automatically to paid regular/GTA console sessions only. */
-  const rewardEligible = Boolean(stationId && durationMinutes && isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)));
+  const rewardEligible = Boolean(stationId && durationMinutes && loyaltyTimeEligible(startTime) && isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)));
   const rewardMinutes = rewardEligible ? customer?.reward?.minutes ?? 0 : 0;
   const rewardDurationOk = rewardEligible;
   const rewardSlotFree = Boolean(rewardMinutes && stationId && startTime && durationMinutes &&
@@ -1877,7 +1877,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
         <AlertDialogContent className="w-[calc(100%_-_2rem)] max-w-md rounded-lg">
           <AlertDialogTitle>🎁 Console visit {(customer?.totalVisits ?? 0) + 1}</AlertDialogTitle>
           <AlertDialogDescription>{customer?.reward?.label ?? "Welcome! Your next console visit starts your reward cycle."}.
-            {" "}Rewards apply automatically to paid PS5/GTA VI console bookings only and expire at their matching visit.
+            {" "}Rewards apply automatically to paid PS5/GTA VI console bookings starting at or after 4 PM and expire at their matching visit. Happy-hour bookings (10 AM–4 PM) do not count as visits or redeem rewards.
           </AlertDialogDescription>
           <AlertDialogAction>OK</AlertDialogAction>
         </AlertDialogContent>
@@ -2049,6 +2049,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
             {customer?.reward ? (
               <div className="rounded-lg border border-cyan/40 bg-cyan/5 px-4 py-3.5">
                 <p className="text-sm font-bold text-cyan">🎁 {customer.reward.label} · console visit {customer.totalVisits + 1}</p>
+                {startTime && !loyaltyTimeEligible(startTime) ? <p className="mt-2 text-xs text-muted-foreground">This booking does not count as a loyalty visit or use your reward. Rewards are available on paid console bookings starting at or after 4 PM.</p> : null}
                 {rewardMinutes > 0 && stationId && startTime && !rewardSlotFree ? (
                   <p className="mt-2 text-xs font-semibold text-orange">Choose a time with space for your extra free minutes.</p>
                 ) : null}

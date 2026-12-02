@@ -92,7 +92,7 @@ export function PhoneGate({
             {readyCustomer?.reward
               ? `${readyCustomer.reward.label} on this console booking. Your reward applies automatically and is valid only for this visit.`
               : "Welcome to your next console visit! Your second and fourth visits include 15 free minutes, with more rewards throughout the ten-visit cycle."}
-            {" "}Only paid PS5 and GTA VI console bookings count. Other games and pass redemptions do not use your visit or reward.
+            {" "}Only paid PS5 and GTA VI console bookings starting at or after 4 PM count. Happy-hour bookings (10 AM–4 PM), other games and pass redemptions do not use your visit or reward.
           </AlertDialogDescription>
           <AlertDialogAction onClick={() => { if (readyCustomer) onReady(readyCustomer); }}>OK</AlertDialogAction>
         </AlertDialogContent>
@@ -184,7 +184,7 @@ export function PhoneGate({
           <Gift className="size-4 shrink-0 text-pink" />
           <span>
             Console rewards repeat every 10 visits: free time, discounts, a soft drink and a snack.
-            Only paid PS5 and GTA VI console bookings count.
+            Only paid PS5 and GTA VI console bookings starting at or after 4 PM count and receive rewards.
           </span>
         </p>
       </div>

@@ -39,7 +39,7 @@ export function LoyaltyOffer() {
                 </ul>
                 <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
                   <Smartphone className="size-3.5 shrink-0 text-cyan" aria-hidden="true" />
-                  Only paid PS5 and GTA VI console bookings count — not other games or pass redemptions.
+                  Only paid PS5 and GTA VI console bookings starting at or after 4 PM count and receive rewards — not happy-hour bookings, other games or pass redemptions.
                   Rewards apply only on their matching visit. After visit 10, the cycle starts again.
                 </p>
               </div>

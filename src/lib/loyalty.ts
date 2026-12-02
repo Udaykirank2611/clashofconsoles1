@@ -28,3 +28,11 @@ export const consoleDiscount = (price: number, percent: number) =>
   Math.round(Math.max(0, price) * Math.min(100, Math.max(0, percent)) / 100);
 export const isLoyaltyConsole = (stationType: string | null | undefined, group = false, passFunded = false) =>
   stationType === "console" && !group && !passFunded;
+/** Only sessions starting after happy hours can advance or redeem loyalty. */
+export function loyaltyTimeEligible(startTime: string | null | undefined): boolean {
+  if (!startTime) return false;
+  const [hours, minutes] = startTime.split(":").map(Number);
+  return hours !== undefined && minutes !== undefined &&
+    Number.isInteger(hours) && Number.isInteger(minutes) &&
+    hours >= 16 && hours < 24 && minutes >= 0 && minutes < 60;
+}

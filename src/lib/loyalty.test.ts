@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { consoleDiscount, consoleRewardForVisit, cycleVisit, isLoyaltyConsole } from "./loyalty";
+import { consoleDiscount, consoleRewardForVisit, cycleVisit, isLoyaltyConsole, loyaltyTimeEligible } from "./loyalty";
 import { computeBill } from "./booking/pricing";
 
 describe("repeating console visit rewards", () => {
+  it("excludes 10 AM–4 PM happy-hour starts from visits and rewards", () => {
+    expect(loyaltyTimeEligible("10:00")).toBe(false);
+    expect(loyaltyTimeEligible("15:30")).toBe(false);
+    expect(loyaltyTimeEligible("15:59")).toBe(false);
+  });
+  it("allows visits and rewards only from 4 PM onward", () => {
+    expect(loyaltyTimeEligible("16:00")).toBe(true);
+    expect(loyaltyTimeEligible("22:30")).toBe(true);
+    expect(loyaltyTimeEligible("09:00")).toBe(false);
+    expect(loyaltyTimeEligible(undefined)).toBe(false);
+  });
   it("has no first-visit reward", () => expect(consoleRewardForVisit(1)).toBeNull());
   it("adds 15 minutes on visit 2", () => expect(consoleRewardForVisit(2)?.minutes).toBe(15));
   it("discounts visit 3 by 10 percent", () => expect(consoleRewardForVisit(3)?.percent).toBe(10));
