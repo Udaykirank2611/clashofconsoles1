@@ -1,10 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Gamepad2 } from "lucide-react";
-import heroImg from "@/assets/hero.jpg";
 import logoAsset from "@/assets/coc-logo.png";
+import christmasHeroAsset from "@/assets/christmas-gaming-hero.png.asset.json";
 import { MagneticButton } from "./primitives";
-import { useSiteMedia } from "@/lib/site-media";
-import { GtaHeroBlend } from "./GtaCountdown";
+import { ChristmasHero } from "./ChristmasHero";
 
 // Kept referenced while the logo is temporarily commented out below.
 void logoAsset;
@@ -19,9 +18,6 @@ const PARTICLES = Array.from({ length: 14 }, (_, i) => ({
 
 export function Hero() {
   const spotRef = useRef<HTMLDivElement | null>(null);
-  const { media } = useSiteMedia();
-  const backdrop = media["hero_background"];
-  const isVideo = backdrop?.media_type === "video" && Boolean(backdrop?.url);
 
   useEffect(() => {
     const el = spotRef.current;
@@ -46,31 +42,19 @@ export function Hero() {
     <section
       id="home"
       ref={spotRef}
-      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-52 sm:pt-56"
+      className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-28 sm:pt-32"
     >
-      {isVideo ? (
-        <video
-          src={backdrop!.url!}
-          autoPlay
-          muted
-          loop
-          playsInline
-          poster={heroImg}
-          className="absolute inset-0 -z-20 size-full object-cover"
-        />
-      ) : (
-        <img
-          src={backdrop?.url || heroImg}
-          alt="Interior of the Clash of Consoles gaming lounge in Hyderabad"
-          width={1920}
-          height={1088}
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 size-full object-cover"
-        />
-      )}
+      <img
+        src={christmasHeroAsset.url}
+        alt="Christmas gaming lounge with a decorated tree, gifts and neon gaming stations"
+        width={1672}
+        height={941}
+        fetchPriority="high"
+        className="absolute inset-0 -z-20 size-full object-cover object-center"
+      />
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-linear-to-b from-background/85 via-background/70 to-background"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-background/55 via-background/35 to-background"
       />
       <div
         aria-hidden="true"
@@ -108,9 +92,9 @@ export function Hero() {
       />
 
       <div className="mx-auto w-full max-w-7xl px-6 pb-14 [perspective:1400px] lg:pb-8">
-        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          {/* TEMPORARY (GTA VI launch): logo hidden for a few days, GTA VI block shown instead.
-              To restore, uncomment the logo below and remove <GtaHeroBlend />.
+        <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
+          {/* The main logo stays commented out while the seasonal hero is shown.
+              To restore it, uncomment the logo below and replace <ChristmasHero />.
           <img
             src={logoAsset}
             alt="Clash of Consoles"
@@ -121,7 +105,7 @@ export function Hero() {
             style={{ animation: "coc-rise 1s .15s both" }}
           />
           */}
-          <GtaHeroBlend />
+          <ChristmasHero />
           <a
             href="https://www.instagram.com/clashofconsoles/?hl=en"
             target="_blank"

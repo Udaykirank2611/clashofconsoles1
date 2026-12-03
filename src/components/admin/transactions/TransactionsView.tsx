@@ -50,7 +50,10 @@ export function TransactionsView({
 }) {
   const [branchId, setBranchId] = useState(defaultBranchId ?? branches[0]?.id ?? "");
   useEffect(() => setBranchId(defaultBranchId ?? branches[0]?.id ?? ""), [defaultBranchId, branches]);
-  const [from, setFrom] = useState(() => iso(new Date()));
+  const [from, setFrom] = useState(() => {
+    const today = new Date();
+    return iso(new Date(today.getFullYear(), today.getMonth(), 1));
+  });
   const [to, setTo] = useState(() => iso(new Date()));
   const [data, setData] = useState<TransactionsPayload | null>(null);
   const [loading, setLoading] = useState(true);

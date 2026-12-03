@@ -24,12 +24,14 @@ import { useSiteContent } from "@/lib/site-content";
 import { FAQS } from "@/components/site/Sections";
 import { PRIMARY_PHONE, SECONDARY_PHONE } from "@/lib/contact";
 import { GtaCountdownSection } from "@/components/site/GtaCountdown";
+import christmasHeroAsset from "@/assets/christmas-gaming-hero.png.asset.json";
 
 // Kept referenced while the GTA VI section is temporarily commented out below.
 void GtaCountdownSection;
 // Kept referenced while the student offer section is temporarily commented out below.
 void StudentOffer;
 
+const CHRISTMAS_SOCIAL_IMAGE = `https://www.clashofconsoles.com${christmasHeroAsset.url}`;
 const TITLE = "Clash of Consoles — Gaming Cafe in Hyderabad";
 const DESC =
   "PS5 gaming, cockpit racing, VR, snooker and a private theatre in Hyderabad. Memberships, unlimited passes and student discounts at Clash of Consoles.";
@@ -42,8 +44,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: DESC },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESC },
-      { property: "og:image", content: "https://www.clashofconsoles.com/og-image.jpg" },
-      { name: "twitter:image", content: "https://www.clashofconsoles.com/og-image.jpg" },
+      { property: "og:image", content: CHRISTMAS_SOCIAL_IMAGE },
+      { name: "twitter:image", content: CHRISTMAS_SOCIAL_IMAGE },
       { property: "og:url", content: "https://www.clashofconsoles.com/" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

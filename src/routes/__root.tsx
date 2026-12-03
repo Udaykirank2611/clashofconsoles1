@@ -14,8 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Konami } from "@/components/site/Konami";
 import { Toaster } from "@/components/ui/sonner";
-import { useRouterState } from "@tanstack/react-router";
-import { GtaCountdownBanner } from "@/components/site/GtaCountdown";
+
 
 function NotFoundComponent() {
   return (
@@ -117,7 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=Orbitron:wght@700;800;900&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=Orbitron:wght@700;800;900&family=Great+Vibes&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "192x192" },
@@ -151,7 +150,6 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <TopGtaBanner />
       <Outlet />
       <Toaster position="top-center" />
       <Konami />
@@ -159,21 +157,3 @@ function RootComponent() {
   );
 }
 
-// Pages with the site Navbar already show the banner inside it.
-function TopGtaBanner() {
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  if (
-    path === "/" ||
-    path === "/games" ||
-    path === "/menu" ||
-    path === "/play" ||
-    path === "/play/rewards" ||
-    path.startsWith("/admin")
-  )
-    return null;
-  return (
-    <div className="relative z-40 bg-background pt-3 pb-1">
-      <GtaCountdownBanner />
-    </div>
-  );
-}

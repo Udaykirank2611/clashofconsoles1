@@ -12,7 +12,6 @@ import {
 import { cn } from "@/lib/utils";
 import { MagneticButton } from "./primitives";
 import logoAsset from "@/assets/coc-logo.png";
-import { GtaCountdownBanner } from "./GtaCountdown";
 
 const LINKS = [
   { label: "Home", href: "/#home", icon: Home },
@@ -74,7 +73,6 @@ export function Navbar() {
         scrolled ? "py-3" : "py-5",
       )}
     >
-      <GtaCountdownBanner className="mb-2" />
       <nav
         aria-label="Primary"
         className={cn(

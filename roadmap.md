@@ -53,3 +53,6 @@
 - [x] Exclude happy-hour console bookings from loyalty visits and rewards
 - [x] Replace popup poster while preserving all sizing and layout
 - [x] Match the console reward popup to the gold/purple reference and move it from phone entry to console timing selection ending after 4 PM
+- [x] Remove the global GTA VI label/banner above the navigation on every screen
+- [x] Reset cash and UPI opening balances to zero each month and default financial views to the current month
+- [x] Restyle only the homepage's former GTA VI top section as the supplied Christmas gaming-season hero
