@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Gamepad2 } from "lucide-react";
 import logoAsset from "@/assets/coc-logo.png";
-import christmasHeroAsset from "@/assets/christmas-gaming-hero.png.asset.json";
+import christmasHero from "@/assets/christmas-gaming-hero.png";
 import { MagneticButton } from "./primitives";
 import { ChristmasHero } from "./ChristmasHero";
 
@@ -45,7 +45,7 @@ export function Hero() {
       className="relative isolate flex min-h-[100svh] items-center overflow-hidden pt-28 sm:pt-32"
     >
       <img
-        src={christmasHeroAsset.url}
+        src={christmasHero}
         alt="Christmas gaming lounge with a decorated tree, gifts and neon gaming stations"
         width={1672}
         height={941}

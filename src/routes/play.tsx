@@ -8,7 +8,6 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { AmbientBackground } from "@/components/site/AmbientBackground";
 import { Navbar } from "@/components/site/Navbar";
 import { Footer } from "@/components/site/Footer";
 import { Reveal } from "@/components/site/primitives";
@@ -45,7 +44,7 @@ export const Route = createFileRoute("/play")({
 
 /** Shared surface for every card on the page. */
 const CARD =
-  "relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-surface/80 px-6 py-7 text-left backdrop-blur-xl transition-colors duration-500 group-hover/tilt:border-primary/50 sm:px-8 sm:py-9";
+  "relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface px-6 py-7 text-left shadow-sm transition-colors duration-500 group-hover/tilt:border-primary/50 sm:px-8 sm:py-9";
 
 function CardFace({
   Icon,
@@ -77,8 +76,7 @@ function CardFace({
 
 function PlayPage() {
   return (
-    <div className="theme-neon-pink relative min-h-screen bg-background text-foreground">
-      <AmbientBackground />
+    <div className="play-theme relative min-h-screen bg-background text-foreground">
       <Navbar />
 
       <main className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-28 pt-56 sm:px-6 sm:pt-60">

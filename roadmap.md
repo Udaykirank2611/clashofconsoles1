@@ -56,3 +56,5 @@
 - [x] Remove the global GTA VI label/banner above the navigation on every screen
 - [x] Reset cash and UPI opening balances to zero each month and default financial views to the current month
 - [x] Restyle only the homepage's former GTA VI top section as the supplied Christmas gaming-season hero
+- [x] Bundle the Christmas homepage image for Vercel instead of a Lovable-only URL
+- [x] Change only Play and Rewards to white pages with the reference's contrasting rewards panel
