@@ -58,3 +58,7 @@
 - [x] Restyle only the homepage's former GTA VI top section as the supplied Christmas gaming-season hero
 - [x] Bundle the Christmas homepage image for Vercel instead of a Lovable-only URL
 - [x] Change only Play and Rewards to white pages with the reference's contrasting rewards panel
+
+- [x] Add COC UPI ID provider and month-to-date total in Transactions only
+- [x] Make Play a compact heading plus five buttons in a two-column phone layout
+- [x] Match Rewards to the supplied compact white/purple reference without the bottom menu

@@ -1,6 +1,6 @@
 export type TxStatus = "pending" | "completed" | "cancelled" | "refunded";
 export type TxSource = "website" | "walk_in" | "membership" | "coupon";
-export type UpiProvider = "phonepe" | "google_pay" | "paytm" | "other";
+export type UpiProvider = "phonepe" | "google_pay" | "paytm" | "coc_upi" | "other";
 
 export interface TransactionRow {
   id: string;
@@ -83,6 +83,8 @@ export interface CashBankSummary {
   expensesBank: number;
   closingCash: number;
   closingBank: number;
+  /** Month-to-date collections marked with the COC UPI ID provider. */
+  cocUpiMonthTotal: number;
   /** Average daily balance so far this month = (closing cash + closing bank) / day of month. */
   avgBalance: number;
   /** Average daily revenue so far this month = revenue this month / day of month. */

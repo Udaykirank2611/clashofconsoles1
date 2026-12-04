@@ -266,6 +266,17 @@ export async function loadTransactions(
     0,
   );
 
+  let cocUpiQuery = supabase
+    .from("booking_transactions")
+    .select("upi_amount, transaction_status, bookings!inner(booking_date)")
+    .eq("upi_provider", "coc_upi")
+    .gte("bookings.booking_date", monthStart)
+    .lte("bookings.booking_date", input.to)
+    .in("transaction_status", ["pending", "completed"]);
+  if (input.branchId) cocUpiQuery = cocUpiQuery.eq("branch_id", input.branchId);
+  const cocUpiRows = await readAllPages((from, to) => cocUpiQuery.range(from, to));
+  const cocUpiMonthTotal = cocUpiRows.reduce((sum, row) => sum + num(row.upi_amount), 0);
+
   const closingCash = opening.cash + totals.cashCollection + depositsCash - expensesCash;
   const closingBank = opening.bank + totals.upiCollection + depositsBank - expensesBank;
 
@@ -280,6 +291,7 @@ export async function loadTransactions(
     expensesBank,
     closingCash,
     closingBank,
+    cocUpiMonthTotal,
     avgBalance: Math.round((closingCash + closingBank) / dayOfMonth),
     avgRevenue: Math.round(monthRevenue / dayOfMonth),
   };

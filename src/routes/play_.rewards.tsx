@@ -2,7 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { consoleRewardForVisit } from "@/lib/loyalty";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Gift, Lock, Smartphone, Sparkles, Trophy, LoaderCircle } from "lucide-react";
+import { ArrowRight, Check, Gift, LoaderCircle, Lock, Menu, Smartphone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { lookupCustomer, type LoyaltyCustomer } from "@/lib/loyalty.functions";
@@ -22,41 +22,42 @@ export const Route = createFileRoute("/play_/rewards")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: "https://www.clashofconsoles.com/play/rewards" }],
   }),
 });
 
+const REWARD_LABELS = [
+  "Welcome to COC!",
+  "Free 15 Min Gaming",
+  "10% OFF on Gaming Session",
+  "Free 15 Min Gaming",
+  "Free Soft Drink",
+  "15% OFF on Gaming Session",
+  "Free 30 Min Gaming",
+  "Free Snack",
+  "20% OFF on Gaming Session",
+  "Free 1 Hour Gaming",
+];
+const REWARD_EMOJIS = ["👑", "🎮", "⚡", "🕹️", "🎁", "🥤", "🎮", "🍟", "⚡", "🏆"];
+const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+
 function RewardsPage() {
   return (
-    <div className="rewards-theme min-h-screen bg-background px-4 pb-12 pt-5 text-foreground sm:px-8">
-      <header className="mx-auto flex max-w-6xl items-center justify-between border-b border-border pb-4">
-        <Link to="/play" className="flex items-center gap-3" aria-label="Clash of Consoles — Play">
-          <img src={cocLogo} alt="Clash of Consoles" className="h-16 w-16 object-contain sm:h-20 sm:w-20" />
-          <span className="hidden text-sm font-extrabold leading-relaxed sm:block">CLASH OF<br /><span className="text-cyan">CONSOLES</span></span>
+    <div className="rewards-theme min-h-screen bg-background px-3 pb-5 text-foreground sm:px-6">
+      <header className="mx-auto flex h-20 max-w-md items-center justify-between border-b border-border px-1">
+        <Link to="/play" aria-label="Back to Play" className="flex items-center">
+          <img src={cocLogo} alt="Clash of Consoles Gaming Cafe" className="h-16 w-auto max-w-52 object-contain" />
         </Link>
-        <Button asChild variant="outline" className="border-border bg-surface text-foreground">
-          <Link to="/play"><ArrowLeft aria-hidden="true" /> Back to Play</Link>
+        <Button asChild variant="ghost" size="icon" className="size-10 text-foreground" aria-label="Open Play menu">
+          <Link to="/play"><Menu className="size-7" aria-hidden="true" /></Link>
         </Button>
       </header>
-      <main className="mx-auto max-w-6xl">
-        <div className="flex items-center justify-between gap-4 py-8 sm:py-10">
-          <div>
-            <p className="flex items-center gap-2 text-xs font-bold uppercase text-cyan"><Sparkles className="size-4" aria-hidden="true" /> COC Rewards Club</p>
-            <h1 className="mt-3 text-3xl font-black tracking-normal sm:text-5xl">More play. <span className="text-orange">More perks.</span></h1>
-            <p className="mt-3 text-sm text-muted-foreground sm:text-base">Your next visit could be your next reward. 🎮</p>
-          </div>
-          <span aria-hidden="true" className="hidden -rotate-12 text-6xl sm:block">🏆</span>
-        </div>
+      <main className="mx-auto max-w-md py-3">
         <RewardsPanel />
-        <p className="mt-10 text-center text-xs font-semibold text-muted-foreground">Made for our players. With love, COC. 💜</p>
       </main>
     </div>
   );
 }
-
-/** Visit-by-visit rewards ladder shown on the Rewards panel (10-visit cycle). */
-const REWARDS_LIST = Array.from({ length: 10 }, (_, i) => consoleRewardForVisit(i + 1)?.label ?? "Welcome to COC!");
-const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
-const REWARD_EMOJIS = ["👋", "🎮", "⚡", "🕹️", "🥤", "🔥", "⏱️", "🍟", "💎", "🏆"];
 
 function RewardsPanel() {
   const lookupFn = useServerFn(lookupCustomer);
@@ -73,7 +74,7 @@ function RewardsPanel() {
       const res = await lookupFn({ data: { phone } });
       if (!res.found || !res.customer) {
         setCustomer(null);
-        setError("No visits found for this number yet. Book your first session to start earning!");
+        setError("No visits found for this number yet.");
       } else setCustomer(res.customer);
     } catch {
       setError("Please enter a valid 10-digit mobile number.");
@@ -85,139 +86,105 @@ function RewardsPanel() {
   const total = customer?.totalVisits ?? 0;
   const visits = customer ? total % 10 : 0;
   const nextIdx = visits;
+  const nextReward = customer ? consoleRewardForVisit(nextIdx + 1) : null;
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
-      <section className="rewards-passport relative overflow-hidden rounded-3xl border border-border bg-surface p-6 sm:p-8 lg:sticky lg:top-8">
-        <div className="mb-8 flex items-center justify-between border-b border-foreground/15 pb-4">
-          <span className="flex items-center gap-2 text-xs font-extrabold uppercase text-cyan"><Trophy className="size-4" aria-hidden="true" /> Player Passport</span>
-          <span className="text-xs font-semibold text-foreground/60">10 visits · 10 milestones</span>
-        </div>
+    <div>
+      <section className="rewards-passport relative overflow-hidden rounded-2xl border border-border bg-surface px-4 py-4 text-foreground">
         {!customer ? (
           <form onSubmit={check}>
-            <span className="mb-5 block text-5xl" aria-hidden="true">🎁</span>
-            <h2 className="text-2xl font-black tracking-normal sm:text-3xl">Good times.<br />Great rewards.</h2>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-foreground/70">
-              Enter your mobile number to find your visits and unlocked rewards.
-            </p>
-            <label htmlFor="rewards-phone" className="mt-7 block text-xs font-bold text-foreground/80">Mobile number</label>
-            <div className="mt-2 flex h-14 items-center gap-3 rounded-lg border border-input bg-card px-4 text-card-foreground focus-within:ring-2 focus-within:ring-ring">
-              <Smartphone className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div className="mb-3 flex items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-primary/70 bg-primary/10 text-xl" aria-hidden="true">🎁</span>
+              <div>
+                <h1 className="text-xl font-black">COC Rewards</h1>
+                <p className="text-xs text-foreground/70">Enter your number to view your rewards.</p>
+              </div>
+            </div>
+            <label htmlFor="rewards-phone" className="sr-only">Mobile number</label>
+            <div className="flex h-11 items-center gap-2 rounded-xl border border-input bg-card px-3 text-card-foreground focus-within:ring-2 focus-within:ring-ring">
+              <Smartphone className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <input
                 id="rewards-phone"
                 type="tel"
                 inputMode="numeric"
-                maxLength={14}
+                pattern="[0-9]{10}"
+                maxLength={10}
+                required
                 value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/[^\d+ ]/g, ""))}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
                 autoComplete="tel"
-                placeholder="Your 10-digit mobile number"
-                className="min-w-0 flex-1 bg-transparent py-3 text-base text-card-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+                placeholder="10-digit mobile number"
+                className="min-w-0 flex-1 bg-transparent text-sm text-card-foreground outline-none placeholder:text-muted-foreground"
               />
             </div>
-            <Button type="submit" disabled={busy} className="mt-3 h-12 w-full rounded-lg text-sm font-extrabold">
+            <Button type="submit" disabled={busy || phone.length !== 10} className="mt-2 h-10 w-full rounded-xl text-xs font-extrabold">
               {busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Gift aria-hidden="true" />}
-              {busy ? "Checking…" : "Unlock my rewards"}
+              {busy ? "Checking…" : "View Rewards"}
               {!busy && <ArrowRight aria-hidden="true" />}
             </Button>
-            {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-            <div className="mt-7 flex items-center gap-3 border-t border-foreground/15 pt-5">
-              <span className="text-2xl" aria-hidden="true">✨</span>
-              <p className="text-xs leading-relaxed text-foreground/65">Gaming time, tasty treats & more.<br /><span className="font-bold text-foreground/90">Only paid PS5 and GTA VI console visits count.</span></p>
-            </div>
+            {error && <p role="alert" className="mt-2 text-center text-xs text-destructive">{error}</p>}
           </form>
         ) : (
           <div>
-            <div className="flex items-center gap-4">
-              <span className="grid size-14 shrink-0 place-items-center rounded-full border border-cyan/40 bg-cyan/10 text-3xl" aria-hidden="true">
-                😎
+            <div className="flex items-center gap-3 border-b border-foreground/15 pb-3">
+              <span className="grid size-14 shrink-0 place-items-center rounded-full border-2 border-primary/70 bg-primary/10">
+                <UserRound className="size-8" aria-hidden="true" />
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-2xl font-black leading-tight">
-                  Welcome Back, {customer.name?.split(" ")[0] || "Gamer"}! 👑
-                </p>
-                <Button
-                  variant="link"
-                  type="button"
-                  onClick={() => { setCustomer(null); setPhone(""); }}
-                  className="mt-1 h-auto p-0 text-xs font-semibold text-cyan"
-                >
-                  Change number
-                </Button>
+              <div className="min-w-0">
+                <h1 className="text-xl font-black leading-tight sm:text-2xl">Welcome Back,<br />{customer.name?.split(" ")[0] || "Gamer"}! 👑</h1>
+                <button type="button" onClick={() => { setCustomer(null); setPhone(""); }} className="mt-1 text-[10px] font-semibold text-cyan underline">Change number</button>
               </div>
             </div>
-            <div className="mt-6 grid grid-cols-2 gap-4 border-t border-foreground/20 pt-5 text-center">
+            <div className="grid grid-cols-2 py-3 text-center">
               <div>
-                <p className="text-sm text-foreground/70">Your Visits</p>
-                <p className="mt-1 text-4xl font-black">
-                  {visits} <span className="text-2xl text-foreground/50">/ 10</span>
-                </p>
+                <p className="text-xs text-foreground/75">Your Visits</p>
+                <p className="mt-1 text-3xl font-black">{visits} <span className="text-xl text-foreground/60">/ 10</span></p>
               </div>
-              <div className="border-l border-foreground/20 pl-3">
-                <p className="text-sm text-foreground/70">Next Reward</p>
-                <p className="mt-2 flex items-center justify-center gap-2 text-base font-black sm:text-lg">
-                  <Gift className="size-6 shrink-0 text-orange" aria-hidden="true" />
-                  {nextIdx >= 0 ? REWARDS_LIST[nextIdx] : "All unlocked!"}
+              <div className="border-l border-foreground/20 pl-2">
+                <p className="text-xs text-foreground/75">Next Reward</p>
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-bold leading-tight">
+                  <Gift className="size-5 shrink-0 text-orange" aria-hidden="true" />
+                  {REWARD_LABELS[nextIdx] ?? "Welcome to COC!"}
                 </p>
               </div>
             </div>
-            <div className="mt-7 grid grid-cols-5 justify-items-center gap-3">
+            <div className="flex items-center justify-between gap-1">
               {Array.from({ length: 10 }, (_, i) => (
-                <span
-                  key={i}
-                  className={cn(
-                    "grid size-10 place-items-center rounded-full border-2 text-sm font-bold",
-                    i < visits ? "border-cyan bg-cyan text-primary-foreground" : "border-foreground/25 text-foreground/60",
-                  )}
-                >
-                  {i < visits ? <Check className="size-4" aria-hidden="true" /> : i + 1}
+                <span key={i} className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-[10px] font-bold", i < visits ? "reward-step-done border-cyan bg-cyan text-primary-foreground" : "border-foreground/30 text-foreground/65")}>
+                  {i < visits ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
                 </span>
               ))}
             </div>
-            <p className="mt-5 text-center text-sm font-semibold">Only paid console bookings starting at or after 4 PM count and redeem rewards. Happy-hour bookings (10 AM–4 PM) are excluded. Rewards apply only on their matching visit. Your cycle restarts after visit 10. 🚀</p>
+            <p className="mt-3 text-center text-[11px] font-semibold">Keep visiting to unlock more rewards! 🚀</p>
+            <span className="sr-only">{nextReward?.label ?? "No reward on the next visit"}</span>
           </div>
         )}
       </section>
 
-      <section className="min-w-0">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-xl font-black tracking-normal"><Gift className="size-5 text-orange" aria-hidden="true" /> Your reward trail</h2>
-          <span className="text-xs font-semibold text-muted-foreground">01 — 10</span>
-        </div>
-        <ul className="space-y-2.5">
-          {REWARDS_LIST.map((r, i) => {
-            const done = customer && i < visits;
-            const next = customer && i === nextIdx;
+      <section className="mt-4">
+        <h2 className="mb-2 flex items-center gap-2 text-lg font-black"><Gift className="size-5 text-orange" aria-hidden="true" /> Your Rewards</h2>
+        <ul className="space-y-1.5">
+          {REWARD_LABELS.map((reward, i) => {
+            const done = Boolean(customer && i < visits);
+            const next = Boolean(customer && i === nextIdx);
             return (
-              <li
-                key={i}
-                className={cn(
-                  "group flex min-h-20 items-center gap-3 rounded-lg border p-3 text-card-foreground transition-transform motion-safe:hover:translate-x-1 sm:gap-4 sm:p-4",
-                  next ? "border-orange bg-card ring-2 ring-orange/40" : "border-input bg-card",
-                )}
-              >
-                <span className={cn("grid size-11 shrink-0 place-items-center rounded-lg text-2xl", done ? "bg-cyan/15" : "bg-muted")} aria-hidden="true">
-                  {REWARD_EMOJIS[i]}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="mb-1 text-[10px] font-extrabold uppercase text-muted-foreground">{ordinal(i + 1)} Visit{next ? " · Up next" : done ? " · Past visit" : ""}</p>
-                  <p className="text-sm font-extrabold leading-snug">{r}</p>
-                </div>
+              <li key={`${i}-${reward}`} className={cn("flex h-11 items-center gap-2 rounded-xl border px-2.5 text-card-foreground", next ? "reward-next border-orange/40" : "border-input/70 bg-card")}>
+                <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-base" aria-hidden="true">{REWARD_EMOJIS[i]}</span>
+                <span className="w-[4.6rem] shrink-0 rounded-md bg-muted px-1.5 py-1 text-center text-[10px] font-bold">{ordinal(i + 1)} Visit</span>
+                <span className="min-w-0 flex-1 text-[11px] font-bold leading-tight sm:text-xs">{reward}</span>
                 {done ? (
-                  <span aria-label="Past visit" className="grid size-7 shrink-0 place-items-center rounded-full bg-cyan text-primary-foreground">
-                    <Check className="size-4" aria-hidden="true" />
-                  </span>
+                  <span className="reward-done grid size-5 shrink-0 place-items-center rounded-full" aria-label="Unlocked"><Check className="size-3.5 text-primary-foreground" aria-hidden="true" /></span>
                 ) : next ? (
-                  <Gift className="size-5 shrink-0 text-orange" aria-label="Next reward" />
+                  <Gift className="size-4 shrink-0 text-orange" aria-label="Next reward" />
                 ) : (
-                  <Lock className="size-4 shrink-0 text-muted-foreground/60" aria-label="Locked" />
+                  <Lock className="size-3.5 shrink-0 text-muted-foreground/60" aria-label="Locked" />
                 )}
               </li>
             );
           })}
         </ul>
+        <p className="mt-2 text-center text-[9px] leading-relaxed text-muted-foreground">Paid console bookings from 4 PM count and redeem rewards. Happy hours and pass redemptions are excluded.</p>
       </section>
     </div>
   );
 }
-

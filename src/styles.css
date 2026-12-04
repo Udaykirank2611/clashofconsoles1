@@ -819,6 +819,19 @@
   letter-spacing: 0;
 }
 
+.rewards-theme {
+  --reward-success: oklch(0.72 0.19 145);
+  --reward-next: oklch(0.96 0.07 90);
+}
+
+.rewards-theme .reward-done {
+  background: var(--reward-success);
+}
+
+.rewards-theme .reward-next {
+  background: var(--reward-next);
+}
+
 .rewards-theme .rewards-passport {
   --foreground: oklch(0.98 0.005 290);
   --surface: oklch(0.23 0.095 290);

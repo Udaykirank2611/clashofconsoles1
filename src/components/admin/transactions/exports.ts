@@ -37,6 +37,7 @@ const PROVIDER: Record<string, string> = {
   phonepe: "PhonePe",
   google_pay: "Google Pay",
   paytm: "Paytm",
+  coc_upi: "COC UPI ID",
   other: "Other",
 };
 const SOURCE: Record<string, string> = {
@@ -100,6 +101,7 @@ function summaryPairs(p: TransactionsPayload): [string, string][] {
     ["Expenses paid by bank", inr(c.expensesBank)],
     ["Closing cash balance", inr(c.closingCash)],
     ["Closing bank balance", inr(c.closingBank)],
+    ["COC UPI ID month total", inr(c.cocUpiMonthTotal)],
   ];
 }
 

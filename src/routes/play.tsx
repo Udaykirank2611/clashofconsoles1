@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  ArrowUpRight,
   CalendarCheck,
   Gamepad2,
   Star,
@@ -9,19 +8,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Navbar } from "@/components/site/Navbar";
-import { Footer } from "@/components/site/Footer";
-import { Reveal } from "@/components/site/primitives";
-import { TiltCard } from "@/components/site/TiltCard";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Play — Clash of Consoles Hyderabad";
 const DESC =
-  "Five quick ways into Clash of Consoles: book a bay, check your rewards, browse the food menu, leave a Google review and see every game in our library.";
-
-/**
- * Google review link for the "Google Review" card.
- * Paste the share link here as soon as it's ready — the card opens it in a new tab.
- */
+  "Book a gaming session, check rewards, browse the menu, leave a Google review or explore the games at Clash of Consoles.";
 const GOOGLE_REVIEW_URL = "";
 
 export const Route = createFileRoute("/play")({
@@ -42,154 +33,56 @@ export const Route = createFileRoute("/play")({
   }),
 });
 
-/** Shared surface for every card on the page. */
-const CARD =
-  "relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-surface px-6 py-7 text-left shadow-sm transition-colors duration-500 group-hover/tilt:border-primary/50 sm:px-8 sm:py-9";
+const ACTIONS: { label: string; Icon: LucideIcon; to?: "/book" | "/play/rewards" | "/menu" | "/games"; review?: boolean }[] = [
+  { label: "Book Now", Icon: CalendarCheck, to: "/book" },
+  { label: "Rewards", Icon: Ticket, to: "/play/rewards" },
+  { label: "Menu", Icon: UtensilsCrossed, to: "/menu" },
+  { label: "Google Review", Icon: Star, review: true },
+  { label: "Games List", Icon: Gamepad2, to: "/games" },
+];
 
-function CardFace({
-  Icon,
-  label,
-  blurb,
-  action,
-}: {
-  Icon: LucideIcon;
-  label: string;
-  blurb: string;
-  action: string;
-}) {
+const buttonClass =
+  "group flex h-16 w-full items-center justify-center gap-2 rounded-2xl border border-primary/15 bg-surface px-3 text-sm font-extrabold text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/45 hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-18 sm:text-base";
+
+function ActionContent({ Icon, label }: { Icon: LucideIcon; label: string }) {
   return (
     <>
-      <span className="grid size-14 place-items-center rounded-2xl border border-border bg-surface-2 text-cyan transition-colors duration-500 group-hover/tilt:border-cyan/50">
-        <Icon className="size-6" aria-hidden="true" />
-      </span>
-      <span className="mt-5 block text-xl font-black tracking-tight sm:text-2xl">{label}</span>
-      <span className="mt-2 block flex-1 text-sm leading-relaxed text-muted-foreground">
-        {blurb}
-      </span>
-      <span className="mt-6 inline-flex items-center gap-1.5 text-[0.7rem] font-black uppercase tracking-[0.22em] text-primary">
-        {action}
-        <ArrowUpRight className="size-3.5" aria-hidden="true" />
-      </span>
+      <Icon className="size-5 shrink-0 text-primary transition-colors group-hover:text-primary-foreground" aria-hidden="true" />
+      <span>{label}</span>
     </>
   );
 }
 
 function PlayPage() {
   return (
-    <div className="play-theme relative min-h-screen bg-background text-foreground">
+    <div className="play-theme relative min-h-screen overflow-hidden bg-background text-foreground">
+      <div className="pointer-events-none absolute -left-24 top-24 size-64 rounded-full bg-primary/5 blur-3xl" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 size-64 rounded-full bg-cyan/10 blur-3xl" aria-hidden="true" />
       <Navbar />
-
-      <main className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-28 pt-56 sm:px-6 sm:pt-60">
-        <Reveal>
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.3em] text-primary">
-            Clash of Consoles
-          </p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-black leading-[1.05] sm:text-6xl">
-            Pick how you want to{" "}
-            <span className="text-gradient">play</span>
-          </h1>
-          <p className="mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Everything you need in one screen — grab a bay, eat something, see what&apos;s on the
-            floor, and tell the world how it went.
-          </p>
-        </Reveal>
-
-        <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {/* 1 — Book Now */}
-          <Reveal as="li" className="sm:col-span-2 lg:col-span-3">
-            <TiltCard max={7} glare contentClassName="group/tilt h-full">
-              <Link to="/book" className={cn(CARD, "gradient-ring !bg-surface")}>
-                <CardFace
-                  Icon={CalendarCheck}
-                  label="Book Now"
-                  blurb="Reserve a PS5 bay, cockpit, VR rig, snooker table or the private theatre in a few taps."
-                  action="Start booking"
-                />
-              </Link>
-            </TiltCard>
-          </Reveal>
-
-          {/* 2 — Rewards */}
-          <Reveal as="li" delay={70}>
-            <TiltCard max={9} glare contentClassName="group/tilt h-full">
-              <Link to="/play/rewards" className={CARD}>
-                <CardFace
-                  Icon={Ticket}
-                  label="Rewards"
-                  blurb="Loyalty free time and rewards you've earned from your visits."
-                  action="Open"
-                />
-              </Link>
-            </TiltCard>
-          </Reveal>
-
-          {/* 3 — Menu */}
-          <Reveal as="li" delay={140}>
-            <TiltCard max={9} glare contentClassName="group/tilt h-full">
-              <Link to="/menu" className={CARD}>
-                <CardFace
-                  Icon={UtensilsCrossed}
-                  label="Menu"
-                  blurb="Kitchen-fresh food and cold drinks, delivered straight to your bay."
-                  action="See menu"
-                />
-              </Link>
-            </TiltCard>
-          </Reveal>
-
-          {/* 4 — Google Review */}
-          <Reveal as="li" delay={210}>
-            <TiltCard max={9} glare contentClassName="group/tilt h-full">
-              {GOOGLE_REVIEW_URL ? (
-                <a
-                  href={GOOGLE_REVIEW_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={CARD}
-                >
-                  <CardFace
-                    Icon={Star}
-                    label="Google Review"
-                    blurb="Spent a good session? A minute on Google helps other players find us."
-                    action="Leave a review"
-                  />
+      <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-5 pb-8 pt-24 sm:max-w-lg">
+        <h1 className="mb-7 text-center text-3xl font-black tracking-normal text-foreground sm:text-4xl">
+          Play with <span className="text-gradient">COC</span> 🎮
+        </h1>
+        <div className="grid w-full grid-cols-2 gap-3 sm:gap-4">
+          {ACTIONS.map(({ label, Icon, to, review }, index) => (
+            <div key={label} className={cn(index === ACTIONS.length - 1 && "col-span-2 mx-auto w-[calc(50%-0.375rem)] sm:w-[calc(50%-0.5rem)]")}>
+              {to ? (
+                <Link to={to} className={buttonClass} aria-label={label}>
+                  <ActionContent Icon={Icon} label={label} />
+                </Link>
+              ) : review && GOOGLE_REVIEW_URL ? (
+                <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noreferrer" className={buttonClass}>
+                  <ActionContent Icon={Icon} label={label} />
                 </a>
               ) : (
-                <button type="button" className={CARD}>
-                  <CardFace
-                    Icon={Star}
-                    label="Google Review"
-                    blurb="Spent a good session? A minute on Google helps other players find us."
-                    action="Leave a review"
-                  />
+                <button type="button" className={buttonClass} aria-label={label}>
+                  <ActionContent Icon={Icon} label={label} />
                 </button>
               )}
-            </TiltCard>
-          </Reveal>
-
-          {/* 5 — Games List */}
-          <Reveal as="li" delay={280} className="sm:col-span-2 lg:col-span-3">
-            <TiltCard max={7} glare contentClassName="group/tilt h-full">
-              <Link to="/games" className={cn(CARD, "gradient-ring")}>
-                <CardFace
-                  Icon={Gamepad2}
-                  label="Games List"
-                  blurb="Search every PS5, VR, racing and lounge title playable on our floor."
-                  action="Browse the library"
-                />
-              </Link>
-            </TiltCard>
-          </Reveal>
-        </ul>
-
-        <Reveal delay={120}>
-          <p className="mt-12 text-center text-xs font-semibold uppercase tracking-[0.26em] text-muted-foreground">
-            Clash of Consoles · Vanasthalipuram &amp; Sheriguda · Hyderabad
-          </p>
-        </Reveal>
+            </div>
+          ))}
+        </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

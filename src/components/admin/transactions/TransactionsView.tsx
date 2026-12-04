@@ -11,7 +11,7 @@ import {
   deleteDeposit,
   updateTransaction,
 } from "@/lib/transactions.functions";
-import type { TransactionRow, TransactionsPayload } from "@/lib/transactions/types";
+import type { TransactionRow, TransactionsPayload, UpiProvider } from "@/lib/transactions/types";
 import { formatDuration, inr } from "@/lib/reporting/format";
 import { AdminButton, Panel, StatCard } from "../primitives";
 import { exportTransactionsCsv, exportTransactionsPdf, exportTransactionsXlsx } from "./exports";
@@ -31,6 +31,7 @@ const PROVIDERS = [
   ["phonepe", "PhonePe"],
   ["google_pay", "Google Pay"],
   ["paytm", "Paytm"],
+  ["coc_upi", "COC UPI ID"],
   ["other", "Other"],
 ] as const;
 const STATUSES = ["pending", "completed", "cancelled", "refunded"] as const;
@@ -683,6 +684,7 @@ function CashBankPanel({ payload }: { payload: TransactionsPayload }) {
         <StatCard label="Expenses paid by bank" value={inr(c.expensesBank)} tone="warn" labelClassName="font-bold" />
         <StatCard label="Closing cash balance" value={inr(c.closingCash)} labelClassName="font-bold" />
         <StatCard label="Closing bank balance" value={inr(c.closingBank)} labelClassName="font-bold" />
+        <StatCard label="COC UPI ID · month total" value={inr(c.cocUpiMonthTotal)} tone="good" labelClassName="font-bold" />
         <StatCard label="Avg balance" value={inr(c.avgBalance)} labelClassName="font-bold" />
         <StatCard label="Avg revenue" value={inr(c.avgRevenue)} labelClassName="font-bold" />
       </div>
@@ -706,7 +708,7 @@ function EditDialog({
   onSave: (patch: {
     status: (typeof STATUSES)[number];
     source: (typeof SOURCES)[number][0];
-    upiProvider: "phonepe" | "google_pay" | "paytm" | "other" | null;
+    upiProvider: UpiProvider | null;
     cashAmount: number;
     upiAmount: number;
     notes: string;
@@ -791,7 +793,7 @@ function EditDialog({
               void onSave({
                 status,
                 source,
-                upiProvider: provider ? (provider as "phonepe" | "google_pay" | "paytm" | "other") : null,
+                upiProvider: provider ? (provider as UpiProvider) : null,
                 cashAmount: Number(cash) || 0,
                 upiAmount: Number(upi) || 0,
                 notes,

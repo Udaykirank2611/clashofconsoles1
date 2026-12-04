@@ -33,7 +33,7 @@ export const updateTransaction = createServerFn({ method: "POST" })
         branchId: z.string().uuid(),
         status: z.enum(["pending", "completed", "cancelled", "refunded"]),
         source: z.enum(["website", "walk_in", "membership", "coupon"]),
-        upiProvider: z.enum(["phonepe", "google_pay", "paytm", "other"]).nullable(),
+        upiProvider: z.enum(["phonepe", "google_pay", "paytm", "coc_upi", "other"]).nullable(),
         cashAmount: z.number().min(0),
         upiAmount: z.number().min(0),
         notes: z.string().max(500),
