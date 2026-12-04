@@ -61,7 +61,7 @@ function PlayPage() {
       <Navbar />
       <main className="relative z-10 mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-5 pb-8 pt-24 sm:max-w-lg">
         <h1 className="mb-7 text-center text-3xl font-black tracking-normal text-foreground sm:text-4xl">
-          Play with <span className="text-gradient">COC</span> 🎮
+          Play, enjoy every visit🎮
         </h1>
         <div className="grid w-full grid-cols-2 gap-3 sm:gap-4">
           {ACTIONS.map(({ label, Icon, to, review }, index) => (
