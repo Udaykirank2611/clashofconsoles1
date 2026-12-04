@@ -191,6 +191,7 @@ export function BookingsPanel({
   const [settling, setSettling] = useState<AdminBooking | null>(null);
   const [splitCash, setSplitCash] = useState("");
   const [splitUpi, setSplitUpi] = useState("");
+  const [splitCocUpi, setSplitCocUpi] = useState("");
   /** Confirmed booking that is having food added to it. */
   const [addingFood, setAddingFood] = useState<AdminBooking | null>(null);
   /** Booking waiting for the admin to confirm the extra hour. */
@@ -362,10 +363,10 @@ export function BookingsPanel({
   };
 
   /** Close out a booking with the exact cash / UPI split collected at the counter. */
-  const settleBooking = async (booking: AdminBooking, cash: number, upi: number, extraDiscountValue = 0) => {
+  const settleBooking = async (booking: AdminBooking, cash: number, upi: number, cocUpi: number, extraDiscountValue = 0) => {
     setBusy(booking.id);
     const res = await completeWithSplit({
-      data: { bookingId: booking.id, cash, upi, extraDiscount: extraDiscountValue },
+      data: { bookingId: booking.id, cash, upi: upi + cocUpi, upiProvider: cocUpi > 0 ? "coc_upi" : null, extraDiscount: extraDiscountValue },
     });
     setBusy(null);
     if (!res.ok) {
@@ -373,7 +374,7 @@ export function BookingsPanel({
       return;
     }
     toast.success(
-      `Completed — ${cash > 0 ? `${money(cash)} cash` : ""}${cash > 0 && upi > 0 ? " + " : ""}${upi > 0 ? `${money(upi)} UPI` : ""} recorded.`,
+      `Completed — ${[cash > 0 ? `${money(cash)} cash` : "", upi > 0 ? `${money(upi)} UPI` : "", cocUpi > 0 ? `${money(cocUpi)} COC UPI ID` : ""].filter(Boolean).join(" + ")} recorded.`,
     );
     onChanged();
   };
@@ -631,6 +632,7 @@ export function BookingsPanel({
                       onClick={() => {
                         setSplitCash("");
                         setSplitUpi("");
+                        setSplitCocUpi("");
                         setExtraDiscount("");
                         setSettling(b);
                       }}
@@ -885,16 +887,18 @@ export function BookingsPanel({
           booking={settling}
           cash={splitCash}
           upi={splitUpi}
+          cocUpi={splitCocUpi}
           discount={extraDiscount}
           busy={busy === settling.id}
           onCash={setSplitCash}
           onUpi={setSplitUpi}
+          onCocUpi={setSplitCocUpi}
           onDiscount={setExtraDiscount}
           onClose={() => setSettling(null)}
-          onConfirm={(cash, upi, discount) => {
+          onConfirm={(cash, upi, cocUpi, discount) => {
             const booking = settling;
             setSettling(null);
-            void settleBooking(booking, cash, upi, discount);
+            void settleBooking(booking, cash, upi, cocUpi, discount);
           }}
         />
       ) : null}
@@ -1102,10 +1106,12 @@ function SettleDialog({
   booking,
   cash,
   upi,
+  cocUpi,
   discount,
   busy,
   onCash,
   onUpi,
+  onCocUpi,
   onDiscount,
   onClose,
   onConfirm,
@@ -1113,20 +1119,23 @@ function SettleDialog({
   booking: AdminBooking;
   cash: string;
   upi: string;
+  cocUpi: string;
   discount: string;
   busy: boolean;
   onCash: (v: string) => void;
   onUpi: (v: string) => void;
+  onCocUpi: (v: string) => void;
   onDiscount: (v: string) => void;
   onClose: () => void;
-  onConfirm: (cash: number, upi: number, discount: number) => void;
+  onConfirm: (cash: number, upi: number, cocUpi: number, discount: number) => void;
 }) {
   const billed = Math.round(Number(booking.total_amount) || 0);
   const discountValue = Math.min(billed, Math.max(0, Math.round(Number(discount) || 0)));
   const total = Math.max(0, billed - discountValue);
   const cashValue = Math.max(0, Math.round(Number(cash) || 0));
   const upiValue = Math.max(0, Math.round(Number(upi) || 0));
-  const remaining = total - cashValue - upiValue;
+  const cocUpiValue = Math.max(0, Math.round(Number(cocUpi) || 0));
+  const remaining = total - cashValue - upiValue - cocUpiValue;
 
 
   const field = (
@@ -1148,13 +1157,12 @@ function SettleDialog({
           placeholder="0"
           className="w-full rounded-2xl border border-border bg-surface/70 px-3 py-2 text-sm tabular-nums outline-none focus:border-cyan/50"
         />
-        <button
-          type="button"
+        <AdminButton
           onClick={fill}
           className="shrink-0 rounded-full border border-cyan/40 bg-cyan/10 px-3 py-2 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-cyan transition-colors hover:bg-cyan/20"
         >
           Full amount
-        </button>
+        </AdminButton>
       </span>
     </label>
   );
@@ -1192,6 +1200,7 @@ function SettleDialog({
               onDiscount(e.target.value);
               onCash("");
               onUpi("");
+              onCocUpi("");
             }}
             placeholder="0"
             className="w-full rounded-2xl border border-border bg-surface/70 px-3 py-2 text-sm tabular-nums outline-none focus:border-cyan/50"
@@ -1202,10 +1211,23 @@ function SettleDialog({
           {field("Cash", cash, onCash, () => {
             onCash(String(total));
             onUpi("0");
+            onCocUpi("0");
           })}
-          {field("UPI", upi, onUpi, () => {
+          {field("UPI", upi, (value) => {
+            onUpi(value);
+            if (Number(value) > 0) onCocUpi("0");
+          }, () => {
             onUpi(String(total));
             onCash("0");
+            onCocUpi("0");
+          })}
+          {field("COC UPI ID", cocUpi, (value) => {
+            onCocUpi(value);
+            if (Number(value) > 0) onUpi("0");
+          }, () => {
+            onCocUpi(String(total));
+            onCash("0");
+            onUpi("0");
           })}
         </div>
 
@@ -1224,7 +1246,7 @@ function SettleDialog({
         {remaining !== 0 ? (
           <p className="mt-2 text-[0.65rem] text-slate-400">
             {remaining > 0
-              ? "Cash + UPI must add up to the total bill before you can complete this booking."
+              ? "Cash + UPI or COC UPI ID must add up to the total bill before you can complete this booking."
               : "The entered amounts exceed the total bill."}
           </p>
         ) : null}
@@ -1234,7 +1256,7 @@ function SettleDialog({
           <AdminButton
             variant="success"
             disabled={busy || remaining !== 0}
-            onClick={() => onConfirm(cashValue, upiValue, discountValue)}
+            onClick={() => onConfirm(cashValue, upiValue, cocUpiValue, discountValue)}
           >
             Complete booking
           </AdminButton>

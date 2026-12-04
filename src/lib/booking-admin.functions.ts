@@ -386,6 +386,7 @@ export const completeBookingWithSplit = createServerFn({ method: "POST" })
         bookingId: z.string().uuid(),
         cash: z.number().min(0).max(10000000),
         upi: z.number().min(0).max(10000000),
+        upiProvider: z.enum(["coc_upi"]).nullable().default(null),
         extraDiscount: z.number().min(0).max(1000000).default(0),
       })
       .parse(i),
@@ -420,7 +421,7 @@ export const completeBookingWithSplit = createServerFn({ method: "POST" })
       .eq("id", data.bookingId);
     if (error) return { ok: false, message: error.message };
 
-    await setLedgerSplit(data.bookingId, cash, upi);
+    await setLedgerSplit(data.bookingId, cash, upi, upi > 0 ? data.upiProvider : null);
     return { ok: true };
   });
 

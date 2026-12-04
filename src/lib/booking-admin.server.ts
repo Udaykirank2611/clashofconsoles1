@@ -72,7 +72,7 @@ export async function recomputeBookingTotals(
  * Used when part of a bill (e.g. food added later) was paid a different way
  * than the original booking payment.
  */
-export async function setLedgerSplit(bookingId: string, cash: number, upi: number) {
+export async function setLedgerSplit(bookingId: string, cash: number, upi: number, upiProvider?: "coc_upi" | null) {
   const { data: row } = await supabaseAdmin
     .from("booking_transactions")
     .select("id")
@@ -81,7 +81,11 @@ export async function setLedgerSplit(bookingId: string, cash: number, upi: numbe
   if (!row) return;
   await supabaseAdmin
     .from("booking_transactions")
-    .update({ cash_amount: Math.max(0, Math.round(cash)), upi_amount: Math.max(0, Math.round(upi)) })
+    .update({
+      cash_amount: Math.max(0, Math.round(cash)),
+      upi_amount: Math.max(0, Math.round(upi)),
+      ...(upiProvider !== undefined ? { upi_provider: upiProvider } : {}),
+    })
     .eq("id", row.id);
 }
 
