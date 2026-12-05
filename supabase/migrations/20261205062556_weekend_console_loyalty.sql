@@ -1,8 +1,8 @@
 -- Reservation and completion both use the local date stored on the booking.
 DO $migration$
 DECLARE
-  cutoff CONSTANT text := $sql$CASE WHEN EXTRACT(ISODOW FROM NEW.booking_date) IN (6, 7)
-    THEN time '00:00' ELSE time '16:00' END$sql$;
+  cutoff CONSTANT text := $sql$(CASE WHEN EXTRACT(ISODOW FROM NEW.booking_date) IN (6, 7)
+    THEN time '00:00' ELSE time '16:00' END)$sql$;
   definition text;
   updated_definition text;
 BEGIN
