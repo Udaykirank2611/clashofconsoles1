@@ -1,4 +1,5 @@
 import type { StationType } from "./types";
+import { isWeekendDate } from "./weekend";
 
 /**
  * Temporary festival offers. The module keeps its original name so existing
@@ -45,11 +46,11 @@ const minutesFromTime = (time: string) => {
 
 /** November-only benefits: complimentary items, Diwali artwork and free theatre hour. */
 export function isDussehraOfferDate(date: string) {
-  return date >= DUSSEHRA_OFFER_START && date <= DUSSEHRA_OFFER_END;
+  return !isWeekendDate(date) && date >= DUSSEHRA_OFFER_START && date <= DUSSEHRA_OFFER_END;
 }
 
 export function isDecemberOfferDate(date: string) {
-  return date >= DECEMBER_OFFER_START && date <= DECEMBER_OFFER_END;
+  return !isWeekendDate(date) && date >= DECEMBER_OFFER_START && date <= DECEMBER_OFFER_END;
 }
 
 /** Dates on which the 10 AM–4 PM hourly pricing offer runs. */

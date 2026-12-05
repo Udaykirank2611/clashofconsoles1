@@ -901,7 +901,7 @@ export const createBooking = createServerFn({ method: "POST" })
       "Choose a time with space for the extra free minutes from your console visit reward.";
 
     const loyaltyPhone = data.customer.phone.replace(/\D/g, "").slice(-10);
-    const loyaltyEligible = hasSlot && loyaltyTimeEligible(data.startTime) && isLoyaltyConsole(station?.station_type, isGroup, Boolean(pass));
+    const loyaltyEligible = hasSlot && loyaltyTimeEligible(data.startTime, data.date) && isLoyaltyConsole(station?.station_type, isGroup, Boolean(pass));
     const { data: loyaltyCustomer, error: loyaltyError } = await db.from("customers")
       .select("total_visits").eq("phone", loyaltyPhone).maybeSingle();
     if (loyaltyError) return { ok: false, message: "Could not check your console visit reward. Please try again." };

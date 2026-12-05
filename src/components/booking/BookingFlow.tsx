@@ -1,4 +1,5 @@
 import { consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible } from "@/lib/loyalty";
+import { isWeekendDate } from "@/lib/booking/weekend";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FoodBanner } from "@/components/site/FoodBanner";
 import {
@@ -1171,7 +1172,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   const sessionAmount = passCoversSession ? 0 : fullSessionAmount;
 
   /* Rewards apply automatically to paid regular/GTA console sessions only. */
-  const rewardEligible = Boolean(stationId && durationMinutes && loyaltyTimeEligible(startTime) && isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)));
+  const rewardEligible = Boolean(stationId && durationMinutes && loyaltyTimeEligible(startTime, date) && isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)));
   const rewardMinutes = rewardEligible ? customer?.reward?.minutes ?? 0 : 0;
   const rewardDurationOk = rewardEligible;
   const rewardSlotFree = Boolean(rewardMinutes && stationId && startTime && durationMinutes &&
@@ -1181,7 +1182,8 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
   // Show the notice only once for each selected paid console slot, not phone lookup.
   const rewardNoticeSelection = customer?.reward && stationId && startTime && durationMinutes && players &&
     isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)) &&
-    Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + durationMinutes > 16 * 60
+    (isWeekendDate(date) ||
+      Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + durationMinutes > 16 * 60)
       ? `${customer.phone}:${customer.totalVisits}:${date}:${stationId}:${startTime}:${durationMinutes}`
       : null;
   useEffect(() => {
@@ -1539,7 +1541,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
           return;
         }
         setCustomer(registered.customer);
-        if (registered.customer.reward?.minutes && consoleReady && loyaltyTimeEligible(startTime)) setStep(1);
+        if (registered.customer.reward?.minutes && consoleReady && loyaltyTimeEligible(startTime, date)) setStep(1);
         return;
       }
 
