@@ -91,6 +91,7 @@ function summaryPairs(p: TransactionsPayload): [string, string][] {
     ["Total revenue", inr(t.totalRevenue)],
     ["Cash collection", inr(t.cashCollection)],
     ["UPI collection", inr(t.upiCollection)],
+    ["COC UPI ID collection", inr(t.cocUpiCollection)],
     ["Total bookings", String(t.totalBookings)],
     ["Total gaming hours", `${t.totalGamingHours} hrs`],
     ["Total expenses", inr(p.totalExpenses)],

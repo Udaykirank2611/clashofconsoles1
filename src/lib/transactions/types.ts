@@ -57,6 +57,8 @@ export interface TransactionTotals {
   totalRevenue: number;
   cashCollection: number;
   upiCollection: number;
+  /** Portion of upiCollection received through the COC UPI ID. */
+  cocUpiCollection: number;
   totalDiscounts: number;
   totalBookings: number;
   averageBookingValue: number;

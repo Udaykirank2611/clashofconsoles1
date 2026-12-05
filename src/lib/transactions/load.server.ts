@@ -233,6 +233,7 @@ export async function loadTransactions(
     totalRevenue: live.reduce((s, r) => s + r.finalAmount, 0),
     cashCollection: live.reduce((s, r) => s + r.cashAmount, 0),
     upiCollection: live.reduce((s, r) => s + r.upiAmount, 0),
+    cocUpiCollection: live.reduce((s, r) => s + r.cocUpiAmount, 0),
     totalDiscounts: live.reduce((s, r) => s + r.totalDiscount, 0),
     totalBookings: live.length,
     averageBookingValue: live.length

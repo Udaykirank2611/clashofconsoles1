@@ -204,6 +204,7 @@ export function TransactionsView({
               <StatCard label="💰 Total revenue" value={inr(data.totals.totalRevenue)} tone="good" labelClassName="font-bold" />
               <StatCard label="💵 Cash collection" value={inr(data.totals.cashCollection)} tone="good" labelClassName="font-bold" />
               <StatCard label="📱 UPI collection" value={inr(data.totals.upiCollection)} tone="good" labelClassName="font-bold" />
+              <StatCard label="🆔 COC UPI ID collection" value={inr(data.totals.cocUpiCollection)} tone="good" labelClassName="font-bold" />
               <StatCard label="🧾 Total bookings" value={data.totals.totalBookings} labelClassName="font-bold" />
               <StatCard label="⏱️ Total gaming hours" value={`${data.totals.totalGamingHours} hrs`} labelClassName="font-bold" />
             </div>
