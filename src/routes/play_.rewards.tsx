@@ -183,7 +183,7 @@ function RewardsPanel() {
             );
           })}
         </ul>
-        <p className="mt-2 text-center text-[9px] leading-relaxed text-muted-foreground">Paid console bookings from 4 PM count and redeem rewards. Happy hours and pass redemptions are excluded.</p>
+        <p className="mt-2 text-center text-[9px] leading-relaxed text-muted-foreground">Earn visits and use rewards on paid console sessions starting from 4 PM on weekdays or anytime on weekends. Pass redemptions are excluded.</p>
       </section>
     </div>
   );

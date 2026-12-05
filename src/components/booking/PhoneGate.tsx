@@ -170,7 +170,7 @@ export function PhoneGate({
           <Gift className="size-4 shrink-0 text-pink" />
           <span>
             Console rewards repeat every 10 visits: free time, discounts, a soft drink and a snack.
-            Only paid PS5 and GTA VI console bookings starting at or after 4 PM count and receive rewards.
+            Paid PS5 and GTA VI sessions count from 4 PM on weekdays and all day on weekends.
           </span>
         </p>
       </div>

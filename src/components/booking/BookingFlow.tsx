@@ -2060,7 +2060,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
             {customer?.reward ? (
               <div className="rounded-lg border border-cyan/40 bg-cyan/5 px-4 py-3.5">
                 <p className="text-sm font-bold text-cyan">🎁 {customer.reward.label} · console visit {customer.totalVisits + 1}</p>
-                {startTime && !loyaltyTimeEligible(startTime) ? <p className="mt-2 text-xs text-muted-foreground">This booking does not count as a loyalty visit or use your reward. Rewards are available on paid console bookings starting at or after 4 PM.</p> : null}
+                {startTime && !loyaltyTimeEligible(startTime, date) ? <p className="mt-2 text-xs text-muted-foreground">To count this visit and use your reward, choose a paid console session starting at or after 4 PM on weekdays or anytime on weekends.</p> : null}
                 {rewardMinutes > 0 && stationId && startTime && !rewardSlotFree ? (
                   <p className="mt-2 text-xs font-semibold text-orange">Choose a time with space for your extra free minutes.</p>
                 ) : null}

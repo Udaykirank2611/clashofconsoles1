@@ -30,7 +30,7 @@ export function ConsoleRewardPopup({ open, onOpenChange, visit, reward, eligible
         </div>
         <DialogDescription className="reward-eligibility flex items-center justify-center gap-3 rounded-[28px] px-4 py-4 text-sm font-semibold leading-relaxed text-foreground sm:text-base">
           <Gamepad2 className="size-9 shrink-0 text-[var(--reward-gold)]" aria-hidden="true" />
-          <span>{eligible ? "Applicable on Console Bookings after Happy Hours" : "Choose a console session starting after Happy Hours to use this reward"}<br /><span className="font-black italic text-[var(--reward-gold)]">(at or after 4 PM)</span></span>
+          <span>{eligible ? "Your selected console session qualifies." : "Choose a paid console session during reward hours."}<br /><span className="font-black italic text-[var(--reward-gold)]">Weekdays from 4 PM · All day Saturday and Sunday</span></span>
         </DialogDescription>
         <Button className="reward-confirm mx-auto h-14 w-4/5 rounded-full text-2xl font-black" onClick={() => onOpenChange(false)}>OK</Button>
       </DialogContent>
