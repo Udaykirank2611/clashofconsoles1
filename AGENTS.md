@@ -21,4 +21,4 @@
 
 - Keep the console loyalty schedule and time eligibility in the client-safe loyalty utility and mirror them in database visit triggers; store each booking’s visit/discount snapshot so free time and console-only discounts survive admin repricing.
 - Keep reward-dialog presentation separate from phone lookup and reward eligibility; show it from the selected console slot so notices never imply phone entry redeemed a reward.
-- Collect COC UPI payments as UPI ledger amounts with the `coc_upi` provider; allow cash splits but only one UPI destination per booking because the ledger stores one provider.
+- Store COC UPI as the `coc_upi_amount` portion of the ledger's combined `upi_amount`, so Cash, regular UPI, and COC UPI can coexist on one bill without changing existing cash/bank totals; use the `coc_upi` provider whenever that portion is positive.

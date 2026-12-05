@@ -258,6 +258,7 @@ export type Database = {
           booking_source: string
           branch_id: string
           cash_amount: number
+          coc_upi_amount: number
           created_at: string
           id: string
           transaction_status: string
@@ -272,6 +273,7 @@ export type Database = {
           booking_source?: string
           branch_id: string
           cash_amount?: number
+          coc_upi_amount?: number
           created_at?: string
           id?: string
           transaction_status?: string
@@ -285,6 +287,7 @@ export type Database = {
           booking_source?: string
           branch_id?: string
           cash_amount?: number
+          coc_upi_amount?: number
           created_at?: string
           id?: string
           transaction_status?: string

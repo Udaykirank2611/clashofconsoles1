@@ -25,7 +25,7 @@ export function AddFoodDialog({
   }, [menu]);
   const [category, setCategory] = useState(categories[0] ?? "");
   const [qty, setQty] = useState<Record<string, number>>({});
-  const [payMode, setPayMode] = useState<"upi" | "cash">("cash");
+  const [payMode, setPayMode] = useState<"upi" | "cash" | "coc_upi">("cash");
   const [saving, setSaving] = useState(false);
   /** Off-menu lines the admin types in by hand. */
   const [customName, setCustomName] = useState("");
@@ -65,7 +65,7 @@ export function AddFoodDialog({
       return;
     }
     setCustomLines([]);
-    toast.success(`Items added — ${money(total)} paid by ${payMode === "cash" ? "cash" : "UPI"}.`);
+    toast.success(`Items added — ${money(total)} paid by ${payMode === "cash" ? "cash" : payMode === "upi" ? "UPI" : "COC UPI ID"}.`);
     onSaved();
     onClose();
   };
@@ -209,7 +209,7 @@ export function AddFoodDialog({
             ) : null}
 
             <div className="mt-4 flex gap-2">
-              {(["cash", "upi"] as const).map((m) => (
+              {(["cash", "upi", "coc_upi"] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -219,7 +219,7 @@ export function AddFoodDialog({
                     payMode === m ? "border-cyan/50 bg-cyan/10 text-cyan" : "border-border bg-surface/60",
                   )}
                 >
-                  {m === "cash" ? "Cash" : "UPI"}
+                  {m === "cash" ? "Cash" : m === "upi" ? "UPI" : "COC UPI ID"}
                 </button>
               ))}
             </div>

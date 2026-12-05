@@ -197,6 +197,7 @@ export async function loadTransactions(
       upiProvider: (tx?.['upi_provider'] as UpiProvider | null) ?? null,
       cashAmount: num(tx?.['cash_amount']),
       upiAmount: num(tx?.['upi_amount']),
+      cocUpiAmount: num(tx?.['coc_upi_amount']),
       status: (tx?.['transaction_status'] as TxStatus) ?? (b['status'] === "completed" ? "completed" : "pending"),
       source: (tx?.['booking_source'] as TxSource) ?? "website",
       notes: String(tx?.['admin_notes'] ?? b['special_instructions'] ?? ""),
@@ -268,14 +269,14 @@ export async function loadTransactions(
 
   let cocUpiQuery = supabase
     .from("booking_transactions")
-    .select("upi_amount, transaction_status, bookings!inner(booking_date)")
-    .eq("upi_provider", "coc_upi")
+    .select("coc_upi_amount, transaction_status, bookings!inner(booking_date)")
+    .gt("coc_upi_amount", 0)
     .gte("bookings.booking_date", monthStart)
     .lte("bookings.booking_date", input.to)
     .in("transaction_status", ["pending", "completed"]);
   if (input.branchId) cocUpiQuery = cocUpiQuery.eq("branch_id", input.branchId);
   const cocUpiRows = await readAllPages((from, to) => cocUpiQuery.range(from, to));
-  const cocUpiMonthTotal = cocUpiRows.reduce((sum, row) => sum + num(row.upi_amount), 0);
+  const cocUpiMonthTotal = cocUpiRows.reduce((sum, row) => sum + num(row.coc_upi_amount), 0);
 
   const closingCash = opening.cash + totals.cashCollection + depositsCash - expensesCash;
   const closingBank = opening.bank + totals.upiCollection + depositsBank - expensesBank;

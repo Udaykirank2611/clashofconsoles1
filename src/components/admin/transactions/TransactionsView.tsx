@@ -383,6 +383,7 @@ export function TransactionsView({
                 upiProvider: patch.upiProvider,
                 cashAmount: patch.cashAmount,
                 upiAmount: patch.upiAmount,
+                cocUpiAmount: patch.cocUpiAmount,
                 notes: patch.notes,
               },
             });
@@ -711,15 +712,17 @@ function EditDialog({
     upiProvider: UpiProvider | null;
     cashAmount: number;
     upiAmount: number;
+    cocUpiAmount: number;
     notes: string;
   }) => Promise<unknown>;
   onDelete: () => Promise<unknown>;
 }) {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>(row.status);
   const [source, setSource] = useState<(typeof SOURCES)[number][0]>(row.source);
-  const [provider, setProvider] = useState<string>(row.upiProvider ?? "");
+  const [provider, setProvider] = useState<string>(row.upiProvider === "coc_upi" ? "" : (row.upiProvider ?? ""));
   const [cash, setCash] = useState(String(row.cashAmount));
-  const [upi, setUpi] = useState(String(row.upiAmount));
+  const [upi, setUpi] = useState(String(Math.max(0, row.upiAmount - row.cocUpiAmount)));
+  const [cocUpi, setCocUpi] = useState(String(row.cocUpiAmount));
   const [notes, setNotes] = useState(row.notes);
 
   return (
@@ -761,7 +764,7 @@ function EditDialog({
           <label className="text-[0.6rem] uppercase tracking-[0.2em] text-muted-foreground">
             UPI provider
             <select value={provider} onChange={(e) => setProvider(e.target.value)} className={cn(box, "mt-1")}>
-              {PROVIDERS.map(([v, l]) => (
+              {PROVIDERS.filter(([v]) => v !== "coc_upi").map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}
                 </option>
@@ -775,6 +778,10 @@ function EditDialog({
           <label className="text-[0.6rem] uppercase tracking-[0.2em] text-muted-foreground">
             UPI received
             <input value={upi} onChange={(e) => setUpi(e.target.value)} className={cn(box, "mt-1")} />
+          </label>
+          <label className="text-[0.6rem] uppercase tracking-[0.2em] text-muted-foreground">
+            COC UPI ID received
+            <input value={cocUpi} onChange={(e) => setCocUpi(e.target.value)} className={cn(box, "mt-1")} />
           </label>
         </div>
         <textarea
@@ -796,6 +803,7 @@ function EditDialog({
                 upiProvider: provider ? (provider as UpiProvider) : null,
                 cashAmount: Number(cash) || 0,
                 upiAmount: Number(upi) || 0,
+                cocUpiAmount: Number(cocUpi) || 0,
                 notes,
               })
             }

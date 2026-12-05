@@ -31,7 +31,10 @@ export interface TransactionRow {
   paymentMode: "cash" | "upi" | "mixed" | "";
   upiProvider: UpiProvider | null;
   cashAmount: number;
+  /** Combined bank collection, including the COC UPI portion. */
   upiAmount: number;
+  /** Portion of upiAmount received through the COC UPI ID. */
+  cocUpiAmount: number;
   status: TxStatus;
   source: TxSource;
   notes: string;

@@ -520,14 +520,15 @@ function CustomPassDialog({
   const [expiresOn, setExpiresOn] = useState(todayISO());
   const [cash, setCash] = useState("");
   const [upi, setUpi] = useState("");
+  const [cocUpi, setCocUpi] = useState("");
   const [saving, setSaving] = useState(false);
 
   const amount = Math.max(0, Math.round(Number(price) || 0));
-  const paid = (Number(cash) || 0) + (Number(upi) || 0);
+  const paid = (Number(cash) || 0) + (Number(upi) || 0) + (Number(cocUpi) || 0);
 
   const submit = async () => {
     if (paid !== amount) {
-      toast.error(`Cash + UPI must add up to ${money(amount)}.`);
+      toast.error(`Cash + UPI + COC UPI ID must add up to ${money(amount)}.`);
       return;
     }
     setSaving(true);
@@ -545,6 +546,7 @@ function CustomPassDialog({
           expiresOn,
           cashAmount: Number(cash) || 0,
           upiAmount: Number(upi) || 0,
+          cocUpiAmount: Number(cocUpi) || 0,
           upiProvider: null,
           notes: "",
         },
@@ -583,7 +585,7 @@ function CustomPassDialog({
           <AdminInput label="Expiry date" type="date" value={expiresOn} onChange={setExpiresOn} />
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-2xl border border-border bg-surface/60 p-4">
             <AdminInput label="Paid by UPI (₹)" type="number" value={upi} onChange={setUpi} />
             <AdminButton
@@ -591,9 +593,23 @@ function CustomPassDialog({
               onClick={() => {
                 setUpi(String(amount));
                 setCash("0");
+                setCocUpi("0");
               }}
             >
               Full amount by UPI
+            </AdminButton>
+          </div>
+          <div className="rounded-2xl border border-border bg-surface/60 p-4">
+            <AdminInput label="Paid by COC UPI ID (₹)" type="number" value={cocUpi} onChange={setCocUpi} />
+            <AdminButton
+              className="mt-3"
+              onClick={() => {
+                setCocUpi(String(amount));
+                setCash("0");
+                setUpi("0");
+              }}
+            >
+              Full amount by COC UPI ID
             </AdminButton>
           </div>
           <div className="rounded-2xl border border-border bg-surface/60 p-4">
@@ -603,6 +619,7 @@ function CustomPassDialog({
               onClick={() => {
                 setCash(String(amount));
                 setUpi("0");
+                setCocUpi("0");
               }}
             >
               Full amount by cash

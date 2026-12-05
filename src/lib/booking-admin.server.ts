@@ -68,22 +68,30 @@ export async function recomputeBookingTotals(
 }
 
 /**
- * Overrides the cash/UPI split on the ledger row for a booking.
- * Used when part of a bill (e.g. food added later) was paid a different way
- * than the original booking payment.
+ * Overrides the cash/UPI/COC UPI split on the ledger row for a booking.
+ * upi_amount remains the combined bank collection for existing reports, while
+ * coc_upi_amount records which portion arrived through the COC UPI ID.
  */
-export async function setLedgerSplit(bookingId: string, cash: number, upi: number, upiProvider?: "coc_upi" | null) {
+export async function setLedgerSplit(
+  bookingId: string,
+  cash: number,
+  upi: number,
+  cocUpi?: number,
+  upiProvider?: "coc_upi" | null,
+) {
   const { data: row } = await supabaseAdmin
     .from("booking_transactions")
     .select("id")
     .eq("booking_id", bookingId)
     .maybeSingle();
   if (!row) return;
+  const coc = cocUpi === undefined ? null : Math.max(0, Math.round(cocUpi));
   await supabaseAdmin
     .from("booking_transactions")
     .update({
       cash_amount: Math.max(0, Math.round(cash)),
-      upi_amount: Math.max(0, Math.round(upi)),
+      upi_amount: Math.max(0, Math.round(upi)) + (coc ?? 0),
+      ...(coc !== null ? { coc_upi_amount: coc } : {}),
       ...(upiProvider !== undefined ? { upi_provider: upiProvider } : {}),
     })
     .eq("id", row.id);

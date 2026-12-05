@@ -362,11 +362,11 @@ export function BookingsPanel({
     onChanged();
   };
 
-  /** Close out a booking with the exact cash / UPI split collected at the counter. */
+  /** Close out a booking with the exact cash / UPI / COC UPI split collected at the counter. */
   const settleBooking = async (booking: AdminBooking, cash: number, upi: number, cocUpi: number, extraDiscountValue = 0) => {
     setBusy(booking.id);
     const res = await completeWithSplit({
-      data: { bookingId: booking.id, cash, upi: upi + cocUpi, upiProvider: cocUpi > 0 ? "coc_upi" : null, extraDiscount: extraDiscountValue },
+      data: { bookingId: booking.id, cash, upi, cocUpi, extraDiscount: extraDiscountValue },
     });
     setBusy(null);
     if (!res.ok) {
@@ -1213,18 +1213,12 @@ function SettleDialog({
             onUpi("0");
             onCocUpi("0");
           })}
-          {field("UPI", upi, (value) => {
-            onUpi(value);
-            if (Number(value) > 0) onCocUpi("0");
-          }, () => {
+          {field("UPI", upi, onUpi, () => {
             onUpi(String(total));
             onCash("0");
             onCocUpi("0");
           })}
-          {field("COC UPI ID", cocUpi, (value) => {
-            onCocUpi(value);
-            if (Number(value) > 0) onUpi("0");
-          }, () => {
+          {field("COC UPI ID", cocUpi, onCocUpi, () => {
             onCocUpi(String(total));
             onCash("0");
             onUpi("0");
@@ -1246,7 +1240,7 @@ function SettleDialog({
         {remaining !== 0 ? (
           <p className="mt-2 text-[0.65rem] text-slate-400">
             {remaining > 0
-              ? "Cash + UPI or COC UPI ID must add up to the total bill before you can complete this booking."
+              ? "Cash + UPI + COC UPI ID must add up to the total bill before you can complete this booking."
               : "The entered amounts exceed the total bill."}
           </p>
         ) : null}

@@ -386,7 +386,7 @@ export const completeBookingWithSplit = createServerFn({ method: "POST" })
         bookingId: z.string().uuid(),
         cash: z.number().min(0).max(10000000),
         upi: z.number().min(0).max(10000000),
-        upiProvider: z.enum(["coc_upi"]).nullable().default(null),
+        cocUpi: z.number().min(0).max(10000000).default(0),
         extraDiscount: z.number().min(0).max(1000000).default(0),
       })
       .parse(i),
@@ -409,10 +409,18 @@ export const completeBookingWithSplit = createServerFn({ method: "POST" })
 
     const cash = Math.round(data.cash);
     const upi = Math.round(data.upi);
-    if (cash + upi !== total)
-      return { ok: false, message: `Cash + UPI must add up to ${total}.` };
+    const cocUpi = Math.round(data.cocUpi);
+    if (cash + upi + cocUpi !== total)
+      return { ok: false, message: `Cash + UPI + COC UPI ID must add up to ${total}.` };
 
-    const mode = cash > 0 && upi > 0 ? "mixed" : cash > 0 ? "cash" : upi > 0 ? "upi" : null;
+    const mode =
+      [cash, upi, cocUpi].filter((amount) => amount > 0).length > 1
+        ? "mixed"
+        : cash > 0
+          ? "cash"
+          : upi > 0 || cocUpi > 0
+            ? "upi"
+            : null;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
@@ -421,7 +429,7 @@ export const completeBookingWithSplit = createServerFn({ method: "POST" })
       .eq("id", data.bookingId);
     if (error) return { ok: false, message: error.message };
 
-    await setLedgerSplit(data.bookingId, cash, upi, upi > 0 ? data.upiProvider : null);
+    await setLedgerSplit(data.bookingId, cash, upi, cocUpi, cocUpi > 0 ? "coc_upi" : null);
     return { ok: true };
   });
 
@@ -434,7 +442,7 @@ export const addFoodToBooking = createServerFn({ method: "POST" })
     z
       .object({
         bookingId: z.string().uuid(),
-        paymentMode: z.enum(["upi", "cash"]),
+        paymentMode: z.enum(["upi", "cash", "coc_upi"]),
         items: z
           .array(z.object({ menuItemId: z.string().uuid(), quantity: z.number().int().min(1).max(99) }))
           .max(50)
@@ -515,7 +523,7 @@ export const addFoodToBooking = createServerFn({ method: "POST" })
     // Keep the ledger honest when the food was paid a different way than the session.
     const { data: ledger } = await supabaseAdmin
       .from("booking_transactions")
-      .select("cash_amount, upi_amount")
+      .select("cash_amount, upi_amount, coc_upi_amount")
       .eq("booking_id", data.bookingId)
       .maybeSingle();
     const recorded = Number(ledger?.cash_amount ?? 0) + Number(ledger?.upi_amount ?? 0);
@@ -525,14 +533,19 @@ export const addFoodToBooking = createServerFn({ method: "POST" })
     // Prefer the split already recorded against the booking; fall back to the
     // single payment mode captured when the booking was approved.
     const baseCash = recorded > 0 ? Math.round((basePaid * Number(ledger?.cash_amount ?? 0)) / recorded) : baseMode === "cash" ? basePaid : 0;
-    const baseUpi = recorded > 0 ? basePaid - baseCash : baseMode === "upi" ? basePaid : 0;
+    const baseUpiTotal = recorded > 0 ? basePaid - baseCash : baseMode === "upi" ? basePaid : 0;
+    const recordedUpi = Number(ledger?.upi_amount ?? 0);
+    const baseCocUpi = recordedUpi > 0
+      ? Math.min(baseUpiTotal, Math.round((baseUpiTotal * Number(ledger?.coc_upi_amount ?? 0)) / recordedUpi))
+      : 0;
     const cash = baseCash + (data.paymentMode === "cash" ? foodPaid : 0);
-    const upi = baseUpi + (data.paymentMode === "upi" ? foodPaid : 0);
-    await setLedgerSplit(data.bookingId, cash, upi);
+    const upi = baseUpiTotal - baseCocUpi + (data.paymentMode === "upi" ? foodPaid : 0);
+    const cocUpi = baseCocUpi + (data.paymentMode === "coc_upi" ? foodPaid : 0);
+    await setLedgerSplit(data.bookingId, cash, upi, cocUpi, cocUpi > 0 ? "coc_upi" : null);
     // Keep the booking's payment label in step with the recorded split.
     await supabaseAdmin
       .from("bookings")
-      .update({ payment_mode: cash > 0 && upi > 0 ? "mixed" : cash > 0 ? "cash" : upi > 0 ? "upi" : null })
+      .update({ payment_mode: [cash, upi, cocUpi].filter((amount) => amount > 0).length > 1 ? "mixed" : cash > 0 ? "cash" : upi > 0 || cocUpi > 0 ? "upi" : null })
       .eq("id", data.bookingId);
 
 

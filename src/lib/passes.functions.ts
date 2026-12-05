@@ -155,6 +155,7 @@ export const createCustomPass = createServerFn({ method: "POST" })
         expiresOn: z.string().regex(DATE),
         cashAmount: z.number().min(0),
         upiAmount: z.number().min(0),
+        cocUpiAmount: z.number().min(0).default(0),
         upiProvider: z.enum(["phonepe", "google_pay", "paytm", "other"]).nullable().default(null),
         notes: z.string().max(300).default(""),
       })
@@ -181,7 +182,11 @@ export const createCustomPass = createServerFn({ method: "POST" })
 
       const today = new Date().toISOString().slice(0, 10);
       const paymentMode =
-        data.cashAmount > 0 && data.upiAmount > 0 ? "mixed" : data.upiAmount > 0 ? "upi" : "cash";
+        [data.cashAmount, data.upiAmount, data.cocUpiAmount].filter((amount) => amount > 0).length > 1
+          ? "mixed"
+          : data.upiAmount > 0 || data.cocUpiAmount > 0
+            ? "upi"
+            : "cash";
       const reference = makeReference();
 
       const { data: booking, error: bookingError } = await db
@@ -245,9 +250,10 @@ export const createCustomPass = createServerFn({ method: "POST" })
           branch_id: data.branchId,
           transaction_status: "completed",
           booking_source: "membership",
-          upi_provider: data.upiAmount > 0 ? (data.upiProvider ?? "other") : null,
+          upi_provider: data.cocUpiAmount > 0 ? "coc_upi" : data.upiAmount > 0 ? (data.upiProvider ?? "other") : null,
           cash_amount: data.cashAmount,
-          upi_amount: data.upiAmount,
+          upi_amount: data.upiAmount + data.cocUpiAmount,
+          coc_upi_amount: data.cocUpiAmount,
           admin_notes: data.notes,
         },
         { onConflict: "booking_id" },
