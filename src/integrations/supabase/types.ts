@@ -1194,6 +1194,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_addon: boolean
+          is_gta_enabled: boolean
           name: string
           sort_order: number
           station_type: Database["public"]["Enums"]["station_type"]
@@ -1211,6 +1212,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_addon?: boolean
+          is_gta_enabled?: boolean
           name: string
           sort_order?: number
           station_type?: Database["public"]["Enums"]["station_type"]
@@ -1227,6 +1229,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_addon?: boolean
+          is_gta_enabled?: boolean
           name?: string
           sort_order?: number
           station_type?: Database["public"]["Enums"]["station_type"]

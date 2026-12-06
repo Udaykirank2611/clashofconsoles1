@@ -62,3 +62,5 @@
 - [x] Add COC UPI ID provider and month-to-date total in Transactions only
 - [x] Make Play a compact heading plus five buttons in a two-column phone layout
 - [x] Match Rewards to the supplied compact white/purple reference without the bottom menu
+- [x] Add default-checked optional loyalty free minutes and preserve visit-specific expiry
+- [x] Add admin GTA VI console membership controls with shared customer/server configuration

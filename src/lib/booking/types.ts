@@ -39,6 +39,8 @@ export interface Station {
   branch_id: string;
   name: string;
   station_type: StationType;
+  /** Admin-selected GTA VI support on the same physical console. */
+  is_gta_enabled: boolean;
   description: string | null;
   image_url: string | null;
   hourly_price: number;

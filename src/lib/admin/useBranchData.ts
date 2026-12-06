@@ -6,6 +6,7 @@ export interface AdminStation {
   branch_id: string;
   name: string;
   station_type: string;
+  is_gta_enabled: boolean;
   status: "available" | "maintenance" | "blocked";
   hourly_price: number;
   is_addon: boolean;

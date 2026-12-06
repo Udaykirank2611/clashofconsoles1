@@ -1,4 +1,4 @@
-import { consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible } from "@/lib/loyalty";
+import { consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible, selectedRewardMinutes } from "@/lib/loyalty";
 import { isWeekendDate } from "@/lib/booking/weekend";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FoodBanner } from "@/components/site/FoodBanner";
@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Field, ImagePlaceholder, StatusTag } from "./ui";
 import { Chip, DurationCard, GameTile, SlotGrid } from "./parts";
@@ -978,7 +979,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
     setCouponInput(d.couponInput ?? "");
     setCoupon((d.coupon as CouponResult | null) ?? null);
     setIsStudent(Boolean(d.isStudent));
-    setUseReward(Boolean(d.useReward));
+    setUseReward(d.useReward !== false);
     setForm(d.form ?? { fullName: "", phone: "", email: "", instructions: "" });
     setPasses(d.passes ?? {});
     setPassesOn(Boolean(d.passesOn));
@@ -1173,7 +1174,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
   /* Rewards apply automatically to paid regular/GTA console sessions only. */
   const rewardEligible = Boolean(stationId && durationMinutes && loyaltyTimeEligible(startTime, date) && isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)));
-  const rewardMinutes = rewardEligible ? customer?.reward?.minutes ?? 0 : 0;
+  const rewardMinutes = rewardEligible ? selectedRewardMinutes(customer?.reward, useReward) : 0;
   const rewardDurationOk = rewardEligible;
   const rewardSlotFree = Boolean(rewardMinutes && stationId && startTime && durationMinutes &&
     !mainSlotBlocked(stationId, startTime, durationMinutes + rewardMinutes));
@@ -1579,7 +1580,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
           freeItems: freeNone ? [] : freeLines.map((l) => ({ menuItemId: l.menuItemId, quantity: l.quantity })),
           couponCode: coupon?.valid ? coupon.code : undefined,
           studentDiscount: studentEligible,
-          useReward: rewardApplied,
+          useReward,
           sessionToken: sessionToken(),
           customer: {
             fullName: form.fullName.trim(),
@@ -2059,7 +2060,18 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
             {customer?.reward ? (
               <div className="rounded-lg border border-cyan/40 bg-cyan/5 px-4 py-3.5">
+                {customer.reward.minutes > 0 ? (
+                  <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                    <Checkbox
+                      checked={useReward}
+                      onCheckedChange={(checked) => setUseReward(checked === true)}
+                      aria-label={`Use my ${rewardLabel(customer.reward.minutes)} free time`}
+                    />
+                    Use my {rewardLabel(customer.reward.minutes)} free time
+                  </label>
+                ) : null}
                 <p className="text-sm font-bold text-cyan">🎁 {customer.reward.label} · console visit {customer.totalVisits + 1}</p>
+                {customer.reward.minutes > 0 ? <p className="mt-2 text-xs text-muted-foreground">This reward expires after this console visit, whether you use the free time or not.</p> : null}
                 {startTime && !loyaltyTimeEligible(startTime, date) ? <p className="mt-2 text-xs text-muted-foreground">To count this visit and use your reward, choose a paid console session starting at or after 4 PM on weekdays or anytime on weekends.</p> : null}
                 {rewardMinutes > 0 && stationId && startTime && !rewardSlotFree ? (
                   <p className="mt-2 text-xs font-semibold text-orange">Choose a time with space for your extra free minutes.</p>

@@ -104,6 +104,26 @@ export function StationsPanel({
     onChanged();
   };
 
+  const toggleGta = async (station: AdminStation) => {
+    if (station.station_type !== "console") return;
+    setBusy(station.id);
+    const enabled = !station.is_gta_enabled;
+    const { data, error } = await supabase
+      .from("gaming_stations")
+      .update({ is_gta_enabled: enabled })
+      .eq("id", station.id)
+      .eq("branch_id", branchId)
+      .select("id")
+      .single();
+    setBusy(null);
+    if (error || !data) {
+      toast.error("Could not update GTA VI consoles.");
+      return;
+    }
+    toast.success(`${station.name} ${enabled ? "added to" : "removed from"} GTA VI bookings.`);
+    onChanged();
+  };
+
   const savePrice = async (station: AdminStation, value: string) => {
     const price = Number(value);
     if (!Number.isFinite(price) || price < 0) {
@@ -406,6 +426,17 @@ export function StationsPanel({
               </div>
 
               <div className="mt-4">
+                {s.station_type === "console" ? (
+                  <AdminButton
+                    variant={s.is_gta_enabled ? "primary" : "ghost"}
+                    disabled={busy === s.id}
+                    onClick={() => void toggleGta(s)}
+                    className="mb-2 w-full py-2.5"
+                  >
+                    {s.is_gta_enabled ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+                    {s.is_gta_enabled ? "GTA VI enabled · Remove" : "Add to GTA VI"}
+                  </AdminButton>
+                ) : null}
                 <AdminButton variant="primary" onClick={() => setEditingGames(s)} className="w-full py-2.5">
                   <Gamepad2 className="size-3.5" /> Edit games
                 </AdminButton>

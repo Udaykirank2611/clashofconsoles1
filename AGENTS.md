@@ -21,4 +21,6 @@
 
 - Keep the console loyalty schedule and time eligibility in the client-safe loyalty utility and mirror them in database visit triggers; store each booking’s visit/discount snapshot so free time and console-only discounts survive admin repricing.
 - Keep reward-dialog presentation separate from phone lookup and reward eligibility; show it from the selected console slot so notices never imply phone entry redeemed a reward.
+- Resolve optional reward minutes through the client-safe loyalty helper on both booking paths; reserve declined rewards for the same visit so completion expires them without carry-over.
+- Persist GTA VI console eligibility on each gaming station and use it in customer filtering and server validation; admin changes keep the same station IDs so availability remains shared.
 - Store COC UPI as the `coc_upi_amount` portion of the ledger's combined `upi_amount`, so Cash, regular UPI, and COC UPI can coexist on one bill without changing existing cash/bank totals; use the `coc_upi` provider whenever that portion is positive.

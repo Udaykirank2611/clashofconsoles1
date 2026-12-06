@@ -6,7 +6,7 @@
  * consoles as normal PS5 bookings, so availability is always shared.
  */
 
-/** Consoles that have GTA VI, per branch slug (matched by console name). */
+/** Legacy defaults for callers without persisted station configuration. */
 export const GTA_CONSOLES: Record<string, string[]> = {
   vanasthalipuram: ["Console 1", "Console 3"],
   "sheriguda-ibp": ["Console 1", "Console 2"],
@@ -14,12 +14,12 @@ export const GTA_CONSOLES: Record<string, string[]> = {
 
 export const isGtaConsole = (
   branchSlug: string | null | undefined,
-  station: { name: string; station_type: string },
+  station: { name: string; station_type: string; is_gta_enabled?: boolean },
 ) =>
   station.station_type === "console" &&
-  (GTA_CONSOLES[branchSlug ?? ""] ?? []).some(
+  (station.is_gta_enabled ?? (GTA_CONSOLES[branchSlug ?? ""] ?? []).some(
     (n) => n.toLowerCase() === station.name.trim().toLowerCase(),
-  );
+  ));
 
 /** First date a GTA VI session can be played (launch day). Bookings open earlier. */
 export const GTA_BOOKING_START = "2026-11-19";

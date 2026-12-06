@@ -1,4 +1,4 @@
-import { consoleRewardForVisit, consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible } from "@/lib/loyalty";
+import { consoleRewardForVisit, consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible, selectedRewardMinutes } from "@/lib/loyalty";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { addMinutes, computeBill, isRangeBusy, slotPrice } from "@/lib/booking/pricing";
@@ -907,7 +907,7 @@ export const createBooking = createServerFn({ method: "POST" })
     if (loyaltyError) return { ok: false, message: "Could not check your console visit reward. Please try again." };
     const loyaltyVisit = loyaltyEligible ? Number(loyaltyCustomer?.total_visits ?? 0) + 1 : null;
     const loyaltyReward = loyaltyVisit ? consoleRewardForVisit(loyaltyVisit) : null;
-    const rewardMinutes = loyaltyReward?.minutes ?? 0;
+    const rewardMinutes = selectedRewardMinutes(loyaltyReward, data.useReward);
     /* Day / Night Pass redemption: one 6-hour session. A Night Pass runs past
        midnight, so the part after 12 AM is stored as overflow on the next day. */
     const windowPass = isGta && pass ? gtaWindowPassOf(pass.plan_name) : null;

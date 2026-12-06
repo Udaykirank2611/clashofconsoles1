@@ -27,6 +27,11 @@ export function consoleRewardForVisit(visit: number): ConsoleReward | null {
 }
 export const consoleDiscount = (price: number, percent: number) =>
   Math.round(Math.max(0, price) * Math.min(100, Math.max(0, percent)) / 100);
+/** Declining free time changes only the session length, not its visit or expiry. */
+export const selectedRewardMinutes = (
+  reward: Pick<ConsoleReward, "minutes"> | null | undefined,
+  useReward = true,
+) => useReward ? reward?.minutes ?? 0 : 0;
 export const isLoyaltyConsole = (stationType: string | null | undefined, group = false, passFunded = false) =>
   stationType === "console" && !group && !passFunded;
 /**
