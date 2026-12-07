@@ -34,12 +34,13 @@ export function SettingsPanel({ branchId }: { branchId: string }) {
   const [form, setForm] = useState<BranchSettings>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isActive, setIsActive] = useState(true);
 
   useEffect(() => {
     let active = true;
     void supabase
       .from("branches")
-      .select("name, address, city, phone, opens_at, closes_at, slot_minutes, tax_percent, map_url, image_url")
+      .select("name, address, city, phone, opens_at, closes_at, slot_minutes, tax_percent, map_url, image_url, is_active")
       .eq("id", branchId)
       .maybeSingle()
       .then(({ data }) => {
@@ -56,6 +57,7 @@ export function SettingsPanel({ branchId }: { branchId: string }) {
           map_url: (data as { map_url?: string | null }).map_url ?? "",
           image_url: data.image_url ?? "",
         });
+        setIsActive(data.is_active !== false);
         setLoading(false);
       });
     return () => {
@@ -94,12 +96,40 @@ export function SettingsPanel({ branchId }: { branchId: string }) {
     toast.success("Branch settings updated — live on the website.");
   };
 
+  const toggleActive = async () => {
+    const next = !isActive;
+    if (!next && !window.confirm("Temporarily disable this branch? Customers won't see it or be able to book it until you enable it again.")) return;
+    setSaving(true);
+    const { error } = await supabase.from("branches").update({ is_active: next }).eq("id", branchId);
+    setSaving(false);
+    if (error) {
+      toast.error("Could not change the branch status.");
+      return;
+    }
+    setIsActive(next);
+    toast.success(next ? "Branch enabled — customers can book it again." : "Branch disabled — hidden from customers.");
+  };
+
   if (loading) {
     return <p className="py-16 text-center text-sm text-muted-foreground">Loading settings…</p>;
   }
 
   return (
     <div className="space-y-6">
+    <Panel
+      title="Branch availability"
+      action={
+        <AdminButton variant={isActive ? "danger" : "success"} disabled={saving} onClick={() => void toggleActive()}>
+          {isActive ? "Disable branch" : "Enable branch"}
+        </AdminButton>
+      }
+    >
+      <p className="text-sm text-muted-foreground">
+        {isActive
+          ? "This branch is live. Customers can see it and book it."
+          : "This branch is temporarily disabled. It is hidden from customers and can't be booked. Nothing is deleted."}
+      </p>
+    </Panel>
     <Panel
       title="Branch settings"
       action={
