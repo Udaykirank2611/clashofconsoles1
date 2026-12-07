@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "homepage_cards public read" ON public.homepage_cards;
+CREATE POLICY "homepage_cards public read" ON public.homepage_cards FOR SELECT TO anon, authenticated USING (is_visible = true);
