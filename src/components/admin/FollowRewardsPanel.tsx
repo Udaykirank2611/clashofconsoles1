@@ -21,11 +21,17 @@ export function FollowRewardsPanel() {
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (phone.length !== 10) return toast.error("Enter a 10-digit mobile number.");
+    if (phone.length !== 10) {
+      toast.error("Enter a 10-digit mobile number.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await addFn({ data: { phone, platform } });
-      if (!res.ok) return toast.error(res.message ?? "Could not add the follow reward.");
+      if (!res.ok) {
+        toast.error(res.message ?? "Could not add the follow reward.");
+        return;
+      }
       toast.success(`${FOLLOW_REWARD_MINUTES} free minutes added for ${phone}.`);
       setPhone("");
       await refresh();
