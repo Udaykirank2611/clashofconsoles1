@@ -327,6 +327,7 @@ export type Database = {
           customer_phone: string
           discount_amount: number
           end_time: string | null
+          follow_reward_minutes: number
           food_amount: number
           food_discount_amount: number
           game_title: string | null
@@ -374,6 +375,7 @@ export type Database = {
           customer_phone: string
           discount_amount?: number
           end_time?: string | null
+          follow_reward_minutes?: number
           food_amount?: number
           food_discount_amount?: number
           game_title?: string | null
@@ -420,6 +422,7 @@ export type Database = {
           customer_phone?: string
           discount_amount?: number
           end_time?: string | null
+          follow_reward_minutes?: number
           food_amount?: number
           food_discount_amount?: number
           game_title?: string | null
@@ -1103,6 +1106,45 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      follow_rewards: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          minutes: number
+          phone: string
+          platform: string
+          used_booking_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          minutes?: number
+          phone: string
+          platform: string
+          used_booking_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          minutes?: number
+          phone?: string
+          platform?: string
+          used_booking_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follow_rewards_used_booking_id_fkey"
+            columns: ["used_booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       game_section_items: {
         Row: {

@@ -6,6 +6,8 @@ import { ArrowRight, Check, Gift, LoaderCircle, Lock, Menu, Smartphone, UserRoun
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { lookupCustomer, type LoyaltyCustomer } from "@/lib/loyalty.functions";
+import { lookupFollowRewards } from "@/lib/follow-rewards.functions";
+import { FOLLOW_PLATFORMS, FOLLOW_REWARDS, FOLLOW_REWARD_MINUTES, type FollowPlatform } from "@/lib/follow-rewards";
 import cocLogo from "@/assets/coc-logo.png";
 
 const TITLE = "Rewards — Clash of Consoles Hyderabad";
@@ -65,13 +67,19 @@ function RewardsPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [customer, setCustomer] = useState<LoyaltyCustomer | null>(null);
+  const followFn = useServerFn(lookupFollowRewards);
+  const [followed, setFollowed] = useState<FollowPlatform[]>([]);
 
   const check = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setBusy(true);
     try {
-      const res = await lookupFn({ data: { phone } });
+      const [res, follow] = await Promise.all([
+        lookupFn({ data: { phone } }),
+        followFn({ data: { phone } }).catch(() => ({ platforms: [] as FollowPlatform[] })),
+      ]);
+      setFollowed(follow.platforms);
       if (!res.found || !res.customer) {
         setCustomer(null);
         setError("No visits found for this number yet.");
@@ -132,7 +140,7 @@ function RewardsPanel() {
               </span>
               <div className="min-w-0">
                 <h1 className="text-xl font-black leading-tight sm:text-2xl">Welcome Back,<br />{customer.name?.split(" ")[0] || "Gamer"}! 👑</h1>
-                <button type="button" onClick={() => { setCustomer(null); setPhone(""); }} className="mt-1 text-[10px] font-semibold text-cyan underline">Change number</button>
+                <button type="button" onClick={() => { setCustomer(null); setPhone(""); setFollowed([]); }} className="mt-1 text-[10px] font-semibold text-cyan underline">Change number</button>
               </div>
             </div>
             <div className="grid grid-cols-2 py-3 text-center">
@@ -184,6 +192,41 @@ function RewardsPanel() {
           })}
         </ul>
         <p className="mt-2 text-center text-[9px] leading-relaxed text-muted-foreground">Earn visits and use rewards on paid console sessions starting from 4 PM on weekdays or anytime on weekends. Pass redemptions are excluded.</p>
+      </section>
+
+      <section className="mt-5">
+        <h2 className="mb-1 flex items-center gap-2 text-lg font-black"><span aria-hidden="true">🎮</span> Follow for Free Gaming</h2>
+        <p className="mb-2 text-[11px] text-muted-foreground">Follow us, show it at the counter and get free gaming time.</p>
+        <ul className="space-y-1.5">
+          {FOLLOW_PLATFORMS.map((p) => {
+            const item = FOLLOW_REWARDS[p];
+            const unlocked = followed.includes(p);
+            return (
+              <li key={p}>
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn("flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-card-foreground", unlocked ? "reward-next border-orange/40" : "border-input/70 bg-card")}
+                >
+                  <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-base" aria-hidden="true">{item.emoji}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[11px] font-bold leading-tight sm:text-xs">{item.action}</span>
+                    <span className="block text-[10px] text-muted-foreground">
+                      {unlocked ? `Free ${FOLLOW_REWARD_MINUTES} min unlocked — ask at the counter` : `Get ${FOLLOW_REWARD_MINUTES} min free gaming`}
+                    </span>
+                  </span>
+                  {unlocked ? (
+                    <span className="reward-done grid size-5 shrink-0 place-items-center rounded-full" aria-label="Unlocked"><Check className="size-3.5 text-primary-foreground" aria-hidden="true" /></span>
+                  ) : (
+                    <ArrowRight className="size-4 shrink-0 text-orange" aria-hidden="true" />
+                  )}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-center text-[9px] leading-relaxed text-muted-foreground">Our staff check your follow or subscription at the store and add the free time to your mobile number.</p>
       </section>
     </div>
   );

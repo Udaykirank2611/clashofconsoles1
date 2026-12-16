@@ -64,3 +64,6 @@
 - [x] Match Rewards to the supplied compact white/purple reference without the bottom menu
 - [x] Add default-checked optional loyalty free minutes and preserve visit-specific expiry
 - [x] Add admin GTA VI console membership controls with shared customer/server configuration
+- [x] Add "Follow for Free Gaming" to /play/rewards with staff-managed phone grants in the admin Customers tab
+- [x] Set the real YouTube channel link
+- [ ] Apply granted follow rewards automatically as extra minutes on the next console booking

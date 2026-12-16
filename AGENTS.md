@@ -24,3 +24,4 @@
 - Resolve optional reward minutes through the client-safe loyalty helper on both booking paths; reserve declined rewards for the same visit so completion expires them without carry-over.
 - Persist GTA VI console eligibility on each gaming station and use it in customer filtering and server validation; admin changes keep the same station IDs so availability remains shared.
 - Store COC UPI as the `coc_upi_amount` portion of the ledger's combined `upi_amount`, so Cash, regular UPI, and COC UPI can coexist on one bill without changing existing cash/bank totals; use the `coc_upi` provider whenever that portion is positive.
+- Keep social follow-reward platforms, links and minutes in the client-safe `src/lib/follow-rewards.ts`; grants live in `follow_rewards` and are read/written only through staff-checked server functions, since the table has no client policies.

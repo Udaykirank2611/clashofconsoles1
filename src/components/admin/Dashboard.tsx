@@ -9,6 +9,7 @@ import { useBranchData } from "@/lib/admin/useBranchData";
 import { AdminButton, Panel, StatCard, money } from "./primitives";
 import { BookingsPanel, StatusPill } from "./BookingsPanel";
 import { CustomersPanel } from "./CustomersPanel";
+import { FollowRewardsPanel } from "./FollowRewardsPanel";
 import { MembershipPassesPanel } from "./MembershipPassesPanel";
 import { StationsPanel } from "./StationsPanel";
 import { GamesShowcasePanel } from "./GamesShowcasePanel";
@@ -321,7 +322,12 @@ export function AdminDashboard() {
           <ReconciliationView branches={branches} defaultBranchId={branch.id} />
         ) : null}
 
-        {tab === "Customers" ? <CustomersPanel /> : null}
+        {tab === "Customers" ? (
+          <>
+            <FollowRewardsPanel />
+            <CustomersPanel />
+          </>
+        ) : null}
 
         {tab === "Memberships" ? <MembershipPassesPanel branchId={branch.id} /> : null}
 
