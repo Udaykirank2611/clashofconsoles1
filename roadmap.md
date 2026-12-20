@@ -67,3 +67,7 @@
 - [x] Add "Follow for Free Gaming" to /play/rewards with staff-managed phone grants in the admin Customers tab
 - [x] Set the real YouTube channel link
 - [ ] Apply granted follow rewards automatically as extra minutes on the next console booking
+
+- [x] Replace Branches in the navigation menu with Rewards & Offers linking to /play
+- [x] Make every console loyalty reward optional while retaining visit expiry
+- [x] Set GTA VI two hours to ₹400 and happy hours to ₹150/hour across checkout and admin repricing

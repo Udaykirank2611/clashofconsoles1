@@ -32,6 +32,11 @@ export const selectedRewardMinutes = (
   reward: Pick<ConsoleReward, "minutes"> | null | undefined,
   useReward = true,
 ) => useReward ? reward?.minutes ?? 0 : 0;
+/** Declined discounts are not charged back in by checkout or admin repricing. */
+export const selectedRewardPercent = (
+  reward: Pick<ConsoleReward, "percent"> | null | undefined,
+  useReward = true,
+) => useReward ? reward?.percent ?? 0 : 0;
 export const isLoyaltyConsole = (stationType: string | null | undefined, group = false, passFunded = false) =>
   stationType === "console" && !group && !passFunded;
 /**

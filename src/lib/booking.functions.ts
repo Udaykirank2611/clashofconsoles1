@@ -1,4 +1,4 @@
-import { consoleRewardForVisit, consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible, selectedRewardMinutes } from "@/lib/loyalty";
+import { consoleRewardForVisit, consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible, selectedRewardMinutes, selectedRewardPercent } from "@/lib/loyalty";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { addMinutes, computeBill, isRangeBusy, slotPrice } from "@/lib/booking/pricing";
@@ -16,7 +16,7 @@ import {
   gtaDurationAllowed,
   gtaFixedPass,
   gtaGameTitle,
-  gtaSessionPrice,
+  gtaBookingPrice,
   isGtaConsole,
   GTA_WINDOW_PASSES,
   GTA_WINDOW_PASS_HOURS,
@@ -908,6 +908,7 @@ export const createBooking = createServerFn({ method: "POST" })
     const loyaltyVisit = loyaltyEligible ? Number(loyaltyCustomer?.total_visits ?? 0) + 1 : null;
     const loyaltyReward = loyaltyVisit ? consoleRewardForVisit(loyaltyVisit) : null;
     const rewardMinutes = selectedRewardMinutes(loyaltyReward, data.useReward);
+    const loyaltyPercent = selectedRewardPercent(loyaltyReward, data.useReward);
     /* Day / Night Pass redemption: one 6-hour session. A Night Pass runs past
        midnight, so the part after 12 AM is stored as overflow on the next day. */
     const windowPass = isGta && pass ? gtaWindowPassOf(pass.plan_name) : null;
@@ -1004,7 +1005,7 @@ export const createBooking = createServerFn({ method: "POST" })
     const fullSessionAmount = !hasSlot
       ? 0
       : isGta
-        ? gtaSessionPrice(data.durationMinutes)
+        ? gtaBookingPrice(data.durationMinutes ?? 0, data.date, data.startTime)
       : (dussehraPs5Price(data.date, data.startTime ?? "", data.players, data.durationMinutes ?? 0, (m) =>
           rateFor(rateRows, data.players, m),
         ) ??
@@ -1314,7 +1315,7 @@ export const createBooking = createServerFn({ method: "POST" })
        student discount (20% of the gaming portion only, min ₹1000 gaming). */
     const bill = computeBill({
       gamingSubtotal: gamingAmount,
-      loyaltyDiscount: consoleDiscount(sessionAmount, loyaltyReward?.percent ?? 0),
+      loyaltyDiscount: consoleDiscount(sessionAmount, loyaltyPercent),
       foodSubtotal: foodAmount,
       coupon: couponId ? { category: couponCategory, discount: couponDiscount } : null,
       isStudent: Boolean(data.studentDiscount),
@@ -1356,8 +1357,9 @@ export const createBooking = createServerFn({ method: "POST" })
             : null,
         reward_minutes: hasSlot ? rewardMinutes : 0,
         loyalty_visit: loyaltyVisit,
-        loyalty_percent: loyaltyReward?.percent ?? 0,
-        loyalty_discount_amount: consoleDiscount(sessionAmount, loyaltyReward?.percent ?? 0),
+        loyalty_reward_selected: data.useReward !== false,
+        loyalty_percent: loyaltyPercent,
+        loyalty_discount_amount: consoleDiscount(sessionAmount, loyaltyPercent),
         players: isGroup ? Math.min(4, data.groupMembers ?? 1) : data.players,
         game_title:
           windowPass && hasSlot
@@ -1553,6 +1555,7 @@ export const getPaymentDetails = createServerFn({ method: "POST" })
         players: number;
         reward_minutes: number;
         loyalty_visit: number | null;
+        loyalty_reward_selected: boolean;
         loyalty_discount_amount: number;
 
         customer_name: string;
@@ -1620,6 +1623,7 @@ export const getPaymentDetails = createServerFn({ method: "POST" })
           players: row["players"],
           reward_minutes: Number(row["reward_minutes"] ?? 0),
           loyalty_visit: row["loyalty_visit"] == null ? null : Number(row["loyalty_visit"]),
+          loyalty_reward_selected: row["loyalty_reward_selected"] !== false,
           loyalty_discount_amount: Number(row["loyalty_discount_amount"] ?? 0),
 
           customer_name: row["customer_name"],

@@ -5,7 +5,7 @@ import {
   Home,
   Gamepad2,
   Crown,
-  MapPin,
+  Gift,
   UtensilsCrossed,
   PhoneCall,
 } from "lucide-react";
@@ -17,7 +17,7 @@ const LINKS = [
   { label: "Home", href: "/#home", icon: Home },
   { label: "Games", href: "/games", icon: Gamepad2 },
   { label: "Membership and Combos", href: "/#membership", icon: Crown },
-  { label: "Branches", href: "/#branches", icon: MapPin },
+  { label: "Rewards & Offers", href: "https://www.clashofconsoles.com/play", icon: Gift },
   { label: "Food Menu", href: "/#food", icon: UtensilsCrossed },
   { label: "Contact", href: "/#contact", icon: PhoneCall },
 ];

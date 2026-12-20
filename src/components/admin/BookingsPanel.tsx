@@ -149,7 +149,7 @@ const bookingDetailsText = (b: AdminBooking, stationName: string) => {
     b.payment_utr ? `UTR: ${b.payment_utr}` : "",
     b.special_instructions ? `Notes: ${b.special_instructions}` : "",
     b.loyalty_visit && consoleRewardForVisit(b.loyalty_visit)
-      ? `🎁 Console visit ${b.loyalty_visit}: ${consoleRewardForVisit(b.loyalty_visit)?.label}.`
+      ? `🎁 Console visit ${b.loyalty_visit}: ${b.loyalty_reward_selected === false ? "Reward declined" : consoleRewardForVisit(b.loyalty_visit)?.label}.`
       : Number(b.reward_minutes)
         ? `🎁 Loyalty reward applied: ${Number(b.reward_minutes)} minutes of FREE play.`
         : "🎁 Paid PS5/GTA VI console visits earn rewards in a repeating ten-visit cycle.",
@@ -725,7 +725,7 @@ export function BookingsPanel({
                         />
 
                         {b.game_title ? <Detail label="Game" value={b.game_title} /> : null}
-                        {b.loyalty_visit && consoleRewardForVisit(b.loyalty_visit) ? <Detail label={`Console visit ${b.loyalty_visit} reward`} value={consoleRewardForVisit(b.loyalty_visit)?.label ?? "—"} /> : null}
+                        {b.loyalty_visit && consoleRewardForVisit(b.loyalty_visit) ? <Detail label={`Console visit ${b.loyalty_visit} reward`} value={b.loyalty_reward_selected === false ? "Declined · expires after this visit" : consoleRewardForVisit(b.loyalty_visit)?.label ?? "—"} /> : null}
                         <div className="rounded-2xl border border-border/70 bg-background/40 p-3">
                           <p className="mb-2 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-cyan">
                             Payment

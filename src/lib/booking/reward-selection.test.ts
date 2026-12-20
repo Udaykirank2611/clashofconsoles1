@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consoleRewardForVisit, selectedRewardMinutes } from "../loyalty";
+import { consoleRewardForVisit, selectedRewardMinutes, selectedRewardPercent } from "../loyalty";
 import { isGtaConsole } from "./gta";
 
 describe("optional console free time", () => {
@@ -36,5 +36,14 @@ describe("admin-selected GTA VI consoles", () => {
     expect(isGtaConsole("vanasthalipuram", {
       name: "Console 1", station_type: "vr", is_gta_enabled: true,
     })).toBe(false);
+  });
+});
+
+describe("optional percentage rewards", () => {
+  it.each([[3, 10], [6, 15], [9, 20]])("visit %i uses %i percent by default and none when declined", (visit, percent) => {
+    const reward = consoleRewardForVisit(visit);
+    expect(selectedRewardPercent(reward)).toBe(percent);
+    expect(selectedRewardPercent(reward, false)).toBe(0);
+    expect(reward?.expiresAtVisit).toBe(visit);
   });
 });

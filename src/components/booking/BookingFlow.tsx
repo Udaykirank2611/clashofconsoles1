@@ -1,4 +1,4 @@
-import { consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible, selectedRewardMinutes } from "@/lib/loyalty";
+import { consoleDiscount, isLoyaltyConsole, loyaltyTimeEligible, selectedRewardMinutes, selectedRewardPercent } from "@/lib/loyalty";
 import { isWeekendDate } from "@/lib/booking/weekend";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FoodBanner } from "@/components/site/FoodBanner";
@@ -151,7 +151,6 @@ import {
 import { DiwaliCrackers } from "./DiwaliCrackers";
 import {
   GTA_BOOKING_DURATIONS,
-  gtaHourlyPrice,
   gtaHourlyRegularPrice,
   GTA_HOURLY_MINUTES,
   gtaFixedPass,
@@ -167,7 +166,7 @@ import {
   splitAtMidnight,
   isGtaWindowPassId,
   GTA_HOUR_PASSES,
-  gtaSessionPrice,
+  gtaBookingPrice,
   isGtaConsole,
   GTA_BOOKING_START,
   gtaDateAllowed,
@@ -1164,7 +1163,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
     ? groupAmount
     : gtaOn
       ? startTime && durationMinutes
-        ? gtaSessionPrice(durationMinutes)
+        ? gtaBookingPrice(durationMinutes, date, startTime)
         : 0
     : startTime && durationMinutes && players
       ? (dussehraPs5Price(date, startTime, players, durationMinutes, (m) => rateFor(rates, players, m)) ??
@@ -1172,14 +1171,14 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
       : 0;
   const sessionAmount = passCoversSession ? 0 : fullSessionAmount;
 
-  /* Rewards apply automatically to paid regular/GTA console sessions only. */
+  /* Selected rewards apply to eligible paid regular/GTA console sessions only. */
   const rewardEligible = Boolean(stationId && durationMinutes && loyaltyTimeEligible(startTime, date) && isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)));
   const rewardMinutes = rewardEligible ? selectedRewardMinutes(customer?.reward, useReward) : 0;
   const rewardDurationOk = rewardEligible;
   const rewardSlotFree = Boolean(rewardMinutes && stationId && startTime && durationMinutes &&
     !mainSlotBlocked(stationId, startTime, durationMinutes + rewardMinutes));
   const rewardApplied = Boolean(rewardEligible && rewardMinutes && rewardSlotFree);
-  const loyaltyDiscount = rewardEligible ? consoleDiscount(sessionAmount, customer?.reward?.percent ?? 0) : 0;
+  const loyaltyDiscount = rewardEligible ? consoleDiscount(sessionAmount, selectedRewardPercent(customer?.reward, useReward)) : 0;
   // Show the notice only once for each selected paid console slot, not phone lookup.
   const rewardNoticeSelection = customer?.reward && stationId && startTime && durationMinutes && players &&
     isLoyaltyConsole(station?.station_type, isGroup, Boolean(appliedPass)) &&
@@ -2060,18 +2059,16 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
 
             {customer?.reward ? (
               <div className="rounded-lg border border-cyan/40 bg-cyan/5 px-4 py-3.5">
-                {customer.reward.minutes > 0 ? (
-                  <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm font-semibold">
                     <Checkbox
                       checked={useReward}
                       onCheckedChange={(checked) => setUseReward(checked === true)}
-                      aria-label={`Use my ${rewardLabel(customer.reward.minutes)} free time`}
+                      aria-label={customer.reward.minutes > 0 ? `Use my ${rewardLabel(customer.reward.minutes)} free time` : `Use my ${customer.reward.label.toLowerCase()}`}
                     />
-                    Use my {rewardLabel(customer.reward.minutes)} free time
+                    {customer.reward.minutes > 0 ? `Use my ${rewardLabel(customer.reward.minutes)} free time` : `Use my ${customer.reward.label.toLowerCase()}`}
                   </label>
-                ) : null}
                 <p className="text-sm font-bold text-cyan">🎁 {customer.reward.label} · console visit {customer.totalVisits + 1}</p>
-                {customer.reward.minutes > 0 ? <p className="mt-2 text-xs text-muted-foreground">This reward expires after this console visit, whether you use the free time or not.</p> : null}
+                <p className="mt-2 text-xs text-muted-foreground">This reward expires after this console visit, whether you use it or not.</p>
                 {startTime && !loyaltyTimeEligible(startTime, date) ? <p className="mt-2 text-xs text-muted-foreground">To count this visit and use your reward, choose a paid console session starting at or after 4 PM on weekdays or anytime on weekends.</p> : null}
                 {rewardMinutes > 0 && stationId && startTime && !rewardSlotFree ? (
                   <p className="mt-2 text-xs font-semibold text-orange">Choose a time with space for your extra free minutes.</p>
@@ -2277,7 +2274,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                             )
                           : GTA_BOOKING_DURATIONS;
                       })()}
-                      priceFor={(m) => (appliedPass ? 0 : gtaSessionPrice(m))}
+                      priceFor={(m) => (appliedPass ? 0 : gtaBookingPrice(m, date, dussehraPreviewTime(date, startTime)))}
                       durationNote={(m) => {
                         const fixed = gtaFixedPass(m);
                         if (appliedGtaWindow && startTime)
@@ -2287,7 +2284,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       }}
                       players={gtaOn ? 1 : null}
                       playerOptions={[1]}
-                      playerPrice={() => gtaHourlyPrice(60)}
+                      playerPrice={() => gtaBookingPrice(60, date, dussehraPreviewTime(date, startTime))}
                       onPlayers={() => setPlayers(1)}
                       startTime={gtaOn ? startTime : null}
                       onStartTime={setStartTime}

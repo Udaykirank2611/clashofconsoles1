@@ -444,7 +444,7 @@ function PaymentPage() {
                   <BreakRow label="Taxes & fees" value={inr(booking.tax_amount)} />
                 ) : null}
                 {booking.loyalty_visit && consoleRewardForVisit(booking.loyalty_visit) ? (
-                  <BreakRow label={`Console visit ${booking.loyalty_visit} reward`} value={consoleRewardForVisit(booking.loyalty_visit)?.label ?? "—"} tone="green" />
+                  <BreakRow label={`Console visit ${booking.loyalty_visit} reward`} value={booking.loyalty_reward_selected === false ? "Declined · expires after this visit" : consoleRewardForVisit(booking.loyalty_visit)?.label ?? "—"} tone="green" />
                 ) : null}
                 {booking.reward_minutes && !booking.loyalty_visit ? (
                   <BreakRow

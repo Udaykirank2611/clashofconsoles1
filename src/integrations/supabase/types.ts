@@ -337,6 +337,7 @@ export type Database = {
           loyalty_counted: boolean
           loyalty_discount_amount: number
           loyalty_percent: number
+          loyalty_reward_selected: boolean
           loyalty_visit: number | null
           overflow_minutes: number
           pass_id: string | null
@@ -385,6 +386,7 @@ export type Database = {
           loyalty_counted?: boolean
           loyalty_discount_amount?: number
           loyalty_percent?: number
+          loyalty_reward_selected?: boolean
           loyalty_visit?: number | null
           overflow_minutes?: number
           pass_id?: string | null
@@ -432,6 +434,7 @@ export type Database = {
           loyalty_counted?: boolean
           loyalty_discount_amount?: number
           loyalty_percent?: number
+          loyalty_reward_selected?: boolean
           loyalty_visit?: number | null
           overflow_minutes?: number
           pass_id?: string | null

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  gtaBookingPrice,
+  gtaBookingExtensionPrice,
   gtaBlockMinutes,
   gtaDurationAllowed,
   gtaExtensionPrice,
@@ -107,7 +109,7 @@ describe("GTA VI December 2026 prices (IST purchase date)", () => {
   });
   it("returns to regular prices in January", () => {
     expect(gtaSessionPrice(60, january)).toBe(300);
-    expect(gtaSessionPrice(120, january)).toBe(500);
+    expect(gtaSessionPrice(120, january)).toBe(400);
     expect(gtaSessionPrice(600, january)).toBe(1200);
     expect(GTA_HOUR_PASSES.map((p) => gtaHourPassPrice(p, january))).toEqual([1800, 3000, 4800, 8000]);
   });
@@ -170,5 +172,34 @@ describe("GTA VI pass start dates", () => {
     expect(splitAtMidnight("20:00:00", 360)).toEqual({ sameDayMinutes: 239, overflowMinutes: 120 });
     expect(splitAtMidnight("10:00:00", 360)).toEqual({ sameDayMinutes: 360, overflowMinutes: 0 });
     expect(sessionRangeLabel("20:00:00", 360)).toBe("8:00 PM – 2:00 AM");
+  });
+});
+
+
+describe("updated GTA VI prices from 20 December", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  it("charges two hours at ₹400 outside happy hours", () => {
+    expect(gtaBookingPrice(120, "2026-12-21", "16:00:00", now)).toBe(400);
+    expect(250 + gtaBookingExtensionPrice(60, 60, "2026-12-21", "16:00:00", now)).toBe(400);
+  });
+  it("charges ₹150 per hour in weekday happy hours", () => {
+    expect(gtaBookingPrice(60, "2026-12-21", "10:00:00", now)).toBe(150);
+    expect(gtaBookingPrice(120, "2026-12-21", "14:00:00", now)).toBe(300);
+    expect(gtaBookingExtensionPrice(60, 60, "2026-12-21", "14:00:00", now)).toBe(150);
+  });
+  it("splits offer and normal hours when crossing 4 PM", () => {
+    expect(gtaBookingPrice(120, "2026-12-21", "15:00:00", now)).toBe(400);
+    expect(gtaBookingPrice(180, "2026-12-21", "14:00:00", now)).toBe(550);
+    expect(gtaBookingExtensionPrice(60, 60, "2026-12-21", "15:00:00", now)).toBe(250);
+  });
+  it("does not discount an hour ending past happy hours", () => {
+    expect(gtaBookingPrice(60, "2026-12-21", "15:30:00", now)).toBe(250);
+  });
+  it("has no happy hours on Saturday or Sunday", () => {
+    expect(gtaBookingPrice(60, "2026-12-26", "10:00:00", now)).toBe(250);
+    expect(gtaBookingPrice(120, "2026-12-27", "10:00:00", now)).toBe(400);
+  });
+  it("preserves the price of older bookings", () => {
+    expect(gtaBookingPrice(120, "2026-12-21", "10:00:00", new Date("2026-12-19T12:00:00Z"))).toBe(450);
   });
 });

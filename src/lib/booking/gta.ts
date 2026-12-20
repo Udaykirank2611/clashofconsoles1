@@ -1,3 +1,5 @@
+import { isOfferDate } from "./dussehra-offer";
+
 /**
  * GTA VI special bookings. Client-safe: the booking page shows these prices
  * and the server recomputes them, so displayed and charged totals match.
@@ -38,7 +40,10 @@ export const GTA_ONE_HOUR_REGULAR = 300;
 export const GTA_TWO_HOURS_REGULAR = 500;
 /** December 2026 console prices for purchases made during December. */
 export const GTA_DECEMBER_ONE_HOUR = 250;
-export const GTA_DECEMBER_TWO_HOURS = 450;
+export const GTA_DECEMBER_TWO_HOURS = 400;
+/** Updated prices start on 20 December; earlier bookings retain their rate. */
+export const GTA_PRICE_UPDATE_START = "2026-12-20";
+export const GTA_HAPPY_HOUR_RATE = 150;
 /** Every hour after the first two, and every extension hour. */
 export const GTA_EXTRA_HOUR = 250;
 
@@ -127,7 +132,8 @@ export const GTA_BOOKING_DURATIONS: { minutes: number; label: string }[] = [
 
 /**
  * Price of an hourly GTA VI session for a booking made at `now`:
- * early bird (till 18 Nov) 1 h ₹270, 2 h ₹450; December 1 h ₹250, 2 h ₹450;
+ * early bird (till 18 Nov) 1 h ₹270, 2 h ₹450; December 1 h ₹250;
+ * two hours ₹400 from 20 December (earlier December purchases ₹450);
  * regular 1 h ₹300, 2 h ₹500; then +₹250 per hour.
  */
 export function gtaHourlyPrice(minutes: number, now: Date = new Date()) {
@@ -136,7 +142,8 @@ export function gtaHourlyPrice(minutes: number, now: Date = new Date()) {
   const early = gtaEarlyBirdOn(now);
   const december = gtaDecemberOn(now);
   if (hours === 1) return early ? GTA_ONE_HOUR : december ? GTA_DECEMBER_ONE_HOUR : GTA_ONE_HOUR_REGULAR;
-  const twoHours = early ? GTA_TWO_HOURS : december ? GTA_DECEMBER_TWO_HOURS : GTA_TWO_HOURS_REGULAR;
+  const updated = istDate(now) >= GTA_PRICE_UPDATE_START;
+  const twoHours = updated ? GTA_DECEMBER_TWO_HOURS : early ? GTA_TWO_HOURS : december ? 450 : GTA_TWO_HOURS_REGULAR;
   return twoHours + (hours - 2) * GTA_EXTRA_HOUR;
 }
 
@@ -164,6 +171,24 @@ export function gtaPriceForMinutes(minutes: number, now: Date = new Date()) {
   if (!rest) return base;
   return Math.round(base + ((gtaHourlyPrice((full + 1) * 60, now) - base) * rest) / 60);
 }
+
+/** Happy hours use the same weekday calendar and complete-hour rule as PS5. */
+export function gtaBookingPrice(minutes: number, date: string, startTime: string | null | undefined, now: Date = new Date()) {
+  if (!startTime || istDate(now) < GTA_PRICE_UPDATE_START) return gtaPriceForMinutes(minutes, now);
+  const start = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5));
+  let offerMinutes = 0;
+  if (isOfferDate(date)) {
+    for (let offset = 0; offset < minutes; offset += 60) {
+      const segment = Math.min(60, minutes - offset);
+      if (start + offset >= 600 && start + offset + 60 <= 960) offerMinutes += segment;
+    }
+  }
+  return Math.round(offerMinutes / 60 * GTA_HAPPY_HOUR_RATE + gtaPriceForMinutes(minutes - offerMinutes, now));
+}
+
+/** Reprice the complete paid session, not each extension as a new booking. */
+export const gtaBookingExtensionPrice = (currentMinutes: number, extraMinutes: number, date: string, startTime: string, now: Date = new Date()) =>
+  Math.max(0, gtaBookingPrice(currentMinutes + Math.max(0, extraMinutes), date, startTime, now) - gtaBookingPrice(currentMinutes, date, startTime, now));
 
 /**
  * Extension price for an hourly GTA VI booking: the new session price minus the

@@ -136,12 +136,14 @@ export const moveBooking = createServerFn({ method: "POST" })
     if (error) return { ok: false, message: error.message };
     // Keep the ledger, reports and reconciliation in step with the moved slot.
     const { recomputeBookingTotals, offerAwareSessionPrice } = await import("@/lib/booking-admin.server");
-    const { isGtaBooking } = await import("@/lib/booking/gta");
-    // GTA VI prices never depend on the time of day, so a move keeps its price.
+    const { isGtaBooking, gtaBookingPrice } = await import("@/lib/booking/gta");
+    // GTA VI and PS5 prices depend on the paid slot, excluding free minutes.
     // Free loyalty minutes sit inside the slot but are never charged.
     const paidMinutes = duration - Math.max(0, Number(booking.reward_minutes ?? 0));
-    if (!booking.pass_id && !isGtaBooking(booking.game_title as string | null) && paidMinutes > 0) {
-      const price = await offerAwareSessionPrice(
+    if (!booking.pass_id && paidMinutes > 0) {
+      const price = isGtaBooking(booking.game_title as string | null)
+        ? gtaBookingPrice(paidMinutes, data.date, clock(start), booking.created_at ? new Date(String(booking.created_at)) : new Date())
+        : await offerAwareSessionPrice(
         data.stationId,
         String(booking.branch_id),
         Number(booking.players ?? 1),
@@ -282,24 +284,14 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
     const newMinutes = start !== null && end !== null ? end - start : 0;
     const gtaOldPaid = Math.max(0, oldMinutes - Number(booking.reward_minutes ?? 0));
     const gtaNewPaid = Math.max(0, newMinutes - Number(booking.reward_minutes ?? 0));
-    /* GTA VI: longer sessions add ₹250 per extra hour; shorter hourly sessions
-       fall back to the GTA VI hourly price. */
-    const { isGtaBooking, gtaExtensionPrice, gtaHourlyPrice } = await import("@/lib/booking/gta");
+    const { isGtaBooking, gtaBookingPrice } = await import("@/lib/booking/gta");
     const gtaTitle = booking.game_title as string | null;
     if (isGtaBooking(gtaTitle)) {
-      if (!booking.pass_id && gtaOldPaid > 0 && gtaNewPaid > 0 && gtaNewPaid !== gtaOldPaid) {
-        const current = Number(booking.session_amount ?? 0);
-        const next =
-          gtaNewPaid > gtaOldPaid
-            ? current +
-              gtaExtensionPrice(
-                gtaOldPaid,
-                gtaNewPaid - gtaOldPaid,
-                booking.created_at ? new Date(String(booking.created_at)) : new Date(),
-              )
-            : String(gtaTitle).trim().toUpperCase() === "GTA VI"
-              ? gtaHourlyPrice(gtaNewPaid, booking.created_at ? new Date(String(booking.created_at)) : new Date())
-              : current;
+      const gtaSlotChanged = gtaNewPaid !== gtaOldPaid || data.date !== String(booking.booking_date) ||
+        (start !== null && start !== toMinutes(String(booking.start_time)));
+      if (!booking.pass_id && gtaNewPaid > 0 && start !== null && gtaSlotChanged) {
+        const next = gtaBookingPrice(gtaNewPaid, data.date, clock(start),
+          booking.created_at ? new Date(String(booking.created_at)) : new Date());
         await supabaseAdmin.from("bookings").update({ session_amount: next }).eq("id", data.bookingId);
       }
       await recomputeBookingTotals(data.bookingId);
@@ -663,14 +655,16 @@ export const extendBookingSession = createServerFn({ method: "POST" })
     const start = toMinutes(String(endTime));
     const end = start + option.minutes;
     const { offerAdjustedExtensionPrice } = await import("@/lib/booking-admin.server");
-    const { isGtaBooking, gtaExtensionPrice } = await import("@/lib/booking/gta");
+    const { isGtaBooking, gtaBookingExtensionPrice } = await import("@/lib/booking/gta");
     const gtaSession = isGtaBooking(booking.game_title as string | null);
     const price = passRow
       ? 0
       : gtaSession
-        ? gtaExtensionPrice(
+        ? gtaBookingExtensionPrice(
             currentMinutes,
             option.minutes,
+            String(booking.booking_date),
+            String(booking.start_time),
             booking.created_at ? new Date(String(booking.created_at)) : new Date(),
           )
       : await offerAdjustedExtensionPrice(
@@ -895,11 +889,13 @@ export const quoteExtension = createServerFn({ method: "POST" })
 
       const extStart = (booking.end_time as string | null) ?? (items ?? [])[0]?.end_time ?? null;
       const { offerAdjustedExtensionPrice } = await import("@/lib/booking-admin.server");
-      const { isGtaBooking, gtaExtensionPrice } = await import("@/lib/booking/gta");
+      const { isGtaBooking, gtaBookingExtensionPrice } = await import("@/lib/booking/gta");
       const price = isGtaBooking(booking.game_title as string | null)
-        ? gtaExtensionPrice(
+        ? gtaBookingExtensionPrice(
             current,
             option.minutes,
+            String(booking.booking_date),
+            String(booking.start_time),
             booking.created_at ? new Date(String(booking.created_at)) : new Date(),
           )
         : extStart
