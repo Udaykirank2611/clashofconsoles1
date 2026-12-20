@@ -136,13 +136,13 @@ export const moveBooking = createServerFn({ method: "POST" })
     if (error) return { ok: false, message: error.message };
     // Keep the ledger, reports and reconciliation in step with the moved slot.
     const { recomputeBookingTotals, offerAwareSessionPrice } = await import("@/lib/booking-admin.server");
-    const { isGtaBooking, gtaBookingPrice } = await import("@/lib/booking/gta");
+    const { isGtaBooking, gtaRepricedBookingPrice } = await import("@/lib/booking/gta");
     // GTA VI and PS5 prices depend on the paid slot, excluding free minutes.
     // Free loyalty minutes sit inside the slot but are never charged.
     const paidMinutes = duration - Math.max(0, Number(booking.reward_minutes ?? 0));
     if (!booking.pass_id && paidMinutes > 0) {
       const price = isGtaBooking(booking.game_title as string | null)
-        ? gtaBookingPrice(paidMinutes, data.date, clock(start), booking.created_at ? new Date(String(booking.created_at)) : new Date())
+        ? gtaRepricedBookingPrice(booking.game_title as string | null, Number(booking.session_amount ?? 0), paidMinutes, data.date, clock(start), booking.created_at ? new Date(String(booking.created_at)) : new Date())
         : await offerAwareSessionPrice(
         data.stationId,
         String(booking.branch_id),
@@ -284,13 +284,13 @@ export const updateBookingDetails = createServerFn({ method: "POST" })
     const newMinutes = start !== null && end !== null ? end - start : 0;
     const gtaOldPaid = Math.max(0, oldMinutes - Number(booking.reward_minutes ?? 0));
     const gtaNewPaid = Math.max(0, newMinutes - Number(booking.reward_minutes ?? 0));
-    const { isGtaBooking, gtaBookingPrice } = await import("@/lib/booking/gta");
+    const { isGtaBooking, gtaRepricedBookingPrice } = await import("@/lib/booking/gta");
     const gtaTitle = booking.game_title as string | null;
     if (isGtaBooking(gtaTitle)) {
       const gtaSlotChanged = gtaNewPaid !== gtaOldPaid || data.date !== String(booking.booking_date) ||
         (start !== null && start !== toMinutes(String(booking.start_time)));
       if (!booking.pass_id && gtaNewPaid > 0 && start !== null && gtaSlotChanged) {
-        const next = gtaBookingPrice(gtaNewPaid, data.date, clock(start),
+        const next = gtaRepricedBookingPrice(gtaTitle, Number(booking.session_amount ?? 0), gtaNewPaid, data.date, clock(start),
           booking.created_at ? new Date(String(booking.created_at)) : new Date());
         await supabaseAdmin.from("bookings").update({ session_amount: next }).eq("id", data.bookingId);
       }

@@ -167,6 +167,7 @@ import {
   isGtaWindowPassId,
   GTA_HOUR_PASSES,
   gtaBookingPrice,
+  gtaPreviewTime,
   isGtaConsole,
   GTA_BOOKING_START,
   gtaDateAllowed,
@@ -2274,7 +2275,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                             )
                           : GTA_BOOKING_DURATIONS;
                       })()}
-                      priceFor={(m) => (appliedPass ? 0 : gtaBookingPrice(m, date, dussehraPreviewTime(date, startTime)))}
+                      priceFor={(m) => (appliedPass ? 0 : gtaBookingPrice(m, date, gtaPreviewTime(date, startTime)))}
                       durationNote={(m) => {
                         const fixed = gtaFixedPass(m);
                         if (appliedGtaWindow && startTime)
@@ -2284,7 +2285,7 @@ export function BookingFlow({ onStepChange }: { onStepChange?: (step: number) =>
                       }}
                       players={gtaOn ? 1 : null}
                       playerOptions={[1]}
-                      playerPrice={() => gtaBookingPrice(60, date, dussehraPreviewTime(date, startTime))}
+                      playerPrice={() => gtaBookingPrice(60, date, gtaPreviewTime(date, startTime))}
                       onPlayers={() => setPlayers(1)}
                       startTime={gtaOn ? startTime : null}
                       onStartTime={setStartTime}

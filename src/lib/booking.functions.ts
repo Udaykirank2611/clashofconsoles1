@@ -17,6 +17,7 @@ import {
   gtaFixedPass,
   gtaGameTitle,
   gtaBookingPrice,
+  gtaSessionPrice,
   isGtaConsole,
   GTA_WINDOW_PASSES,
   GTA_WINDOW_PASS_HOURS,
@@ -1005,7 +1006,7 @@ export const createBooking = createServerFn({ method: "POST" })
     const fullSessionAmount = !hasSlot
       ? 0
       : isGta
-        ? gtaBookingPrice(data.durationMinutes ?? 0, data.date, data.startTime)
+        ? gtaFixed ? gtaSessionPrice(data.durationMinutes) : gtaBookingPrice(data.durationMinutes ?? 0, data.date, data.startTime)
       : (dussehraPs5Price(data.date, data.startTime ?? "", data.players, data.durationMinutes ?? 0, (m) =>
           rateFor(rateRows, data.players, m),
         ) ??

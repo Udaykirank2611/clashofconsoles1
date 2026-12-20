@@ -1,4 +1,4 @@
-import { isOfferDate } from "./dussehra-offer";
+import { isWeekendDate } from "./weekend";
 
 /**
  * GTA VI special bookings. Client-safe: the booking page shows these prices
@@ -172,12 +172,20 @@ export function gtaPriceForMinutes(minutes: number, now: Date = new Date()) {
   return Math.round(base + ((gtaHourlyPrice((full + 1) * 60, now) - base) * rest) / 60);
 }
 
-/** Happy hours use the same weekday calendar and complete-hour rule as PS5. */
+/** GTA VI happy hours continue on weekdays, independently of festival expiry. */
+export function gtaPreviewTime(date: string, startTime: string | null, now: Date = new Date()) {
+  if (startTime) return startTime;
+  const india = new Date(now.getTime() + 330 * 60_000);
+  const minutes = india.getUTCHours() * 60 + india.getUTCMinutes();
+  return date === istDate(now) && !isWeekendDate(date) && minutes >= 600 && minutes < 960 ? "10:00:00" : null;
+}
+
+/** Happy hours retain the complete-hour rule, with no festival end date. */
 export function gtaBookingPrice(minutes: number, date: string, startTime: string | null | undefined, now: Date = new Date()) {
   if (!startTime || istDate(now) < GTA_PRICE_UPDATE_START) return gtaPriceForMinutes(minutes, now);
   const start = Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5));
   let offerMinutes = 0;
-  if (isOfferDate(date)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date) && !isWeekendDate(date)) {
     for (let offset = 0; offset < minutes; offset += 60) {
       const segment = Math.min(60, minutes - offset);
       if (start + offset >= 600 && start + offset + 60 <= 960) offerMinutes += segment;
@@ -185,6 +193,10 @@ export function gtaBookingPrice(minutes: number, date: string, startTime: string
   }
   return Math.round(offerMinutes / 60 * GTA_HAPPY_HOUR_RATE + gtaPriceForMinutes(minutes - offerMinutes, now));
 }
+
+/** Moving legacy fixed-price Day/Night sessions must not turn them into hourly bills. */
+export const gtaRepricedBookingPrice = (gameTitle: string | null, storedAmount: number, minutes: number, date: string, startTime: string, now: Date = new Date()) =>
+  gtaWindowPassOf(gameTitle) ? storedAmount : gtaBookingPrice(minutes, date, startTime, now);
 
 /** Reprice the complete paid session, not each extension as a new booking. */
 export const gtaBookingExtensionPrice = (currentMinutes: number, extraMinutes: number, date: string, startTime: string, now: Date = new Date()) =>

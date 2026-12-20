@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   gtaBookingPrice,
+  gtaPreviewTime,
+  gtaRepricedBookingPrice,
   gtaBookingExtensionPrice,
   gtaBlockMinutes,
   gtaDurationAllowed,
@@ -201,5 +203,16 @@ describe("updated GTA VI prices from 20 December", () => {
   });
   it("preserves the price of older bookings", () => {
     expect(gtaBookingPrice(120, "2026-12-21", "10:00:00", new Date("2026-12-19T12:00:00Z"))).toBe(450);
+  });
+  it("continues weekday happy hours after December", () => {
+    expect(gtaBookingPrice(60, "2027-01-01", "10:00:00", now)).toBe(150);
+    expect(gtaBookingPrice(120, "2027-01-01", "14:00:00", new Date("2027-01-01T06:00:00Z"))).toBe(300);
+    expect(gtaPreviewTime("2027-01-01", null, new Date("2027-01-01T06:00:00Z"))).toBe("10:00:00");
+  });
+  it("keeps legacy Day and Night pass bills unchanged when rescheduled", () => {
+    const purchased = new Date("2026-12-19T12:00:00Z");
+    expect(gtaRepricedBookingPrice("GTA VI · Day Pass (10 AM – 8 PM)", 999, 600, "2026-12-22", "10:00:00", purchased)).toBe(999);
+    expect(gtaRepricedBookingPrice("GTA VI · Night Pass (8 PM – 4 AM)", 999, 239, "2026-12-22", "20:00:00", purchased)).toBe(999);
+    expect(gtaRepricedBookingPrice("GTA VI", 400, 120, "2026-12-22", "10:00:00", now)).toBe(300);
   });
 });
