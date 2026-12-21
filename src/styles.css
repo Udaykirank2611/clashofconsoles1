@@ -851,3 +851,25 @@
 .rewards-theme h2 {
   letter-spacing: 0;
 }
+
+/* Santa's sleigh crossing the homepage hero. */
+@keyframes santa-flight {
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-100%); }
+}
+@keyframes santa-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(14px) rotate(3deg); }
+}
+@utility santa-flight {
+  animation: santa-flight 11s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@utility santa-bob {
+  animation: santa-bob 2.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
