@@ -2215,6 +2215,278 @@ export type Database = {
           },
         ]
       }
+      whatsapp_campaigns: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          created_by: string | null
+          from_date: string
+          id: string
+          message: string
+          recipients: number
+          to_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          from_date: string
+          id?: string
+          message: string
+          recipients?: number
+          to_date: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          from_date?: string
+          id?: string
+          message?: string
+          recipients?: number
+          to_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_campaigns_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_messages: {
+        Row: {
+          accepted_at: string | null
+          booking_id: string | null
+          campaign_id: string | null
+          claimed_at: string | null
+          created_at: string
+          customer_name: string | null
+          dedupe_key: string
+          delivered_at: string | null
+          error: string | null
+          failed_at: string | null
+          id: string
+          kind: string
+          params: Json | null
+          phone: string
+          provider_message_id: string | null
+          read_at: string | null
+          sent_at: string | null
+          status: string
+          template_name: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          booking_id?: string | null
+          campaign_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          customer_name?: string | null
+          dedupe_key: string
+          delivered_at?: string | null
+          error?: string | null
+          failed_at?: string | null
+          id?: string
+          kind: string
+          params?: Json | null
+          phone: string
+          provider_message_id?: string | null
+          read_at?: string | null
+          sent_at?: string | null
+          status?: string
+          template_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          booking_id?: string | null
+          campaign_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          customer_name?: string | null
+          dedupe_key?: string
+          delivered_at?: string | null
+          error?: string | null
+          failed_at?: string | null
+          id?: string
+          kind?: string
+          params?: Json | null
+          phone?: string
+          provider_message_id?: string | null
+          read_at?: string | null
+          sent_at?: string | null
+          status?: string
+          template_name?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_messages_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_messages_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_optouts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          note: string | null
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          note?: string | null
+          phone: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          note?: string | null
+          phone?: string
+        }
+        Relationships: []
+      }
+      whatsapp_settings: {
+        Row: {
+          booking_enabled: boolean
+          booking_template: string
+          enabled: boolean
+          id: boolean
+          language: string
+          last_reminder_run_at: string | null
+          linked: boolean
+          promo_template: string
+          reminder_days: number
+          reminder_enabled: boolean
+          reminder_template: string
+          thanks_enabled: boolean
+          thanks_template: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_enabled?: boolean
+          booking_template?: string
+          enabled?: boolean
+          id?: boolean
+          language?: string
+          last_reminder_run_at?: string | null
+          linked?: boolean
+          promo_template?: string
+          reminder_days?: number
+          reminder_enabled?: boolean
+          reminder_template?: string
+          thanks_enabled?: boolean
+          thanks_template?: string
+          updated_at?: string
+        }
+        Update: {
+          booking_enabled?: boolean
+          booking_template?: string
+          enabled?: boolean
+          id?: boolean
+          language?: string
+          last_reminder_run_at?: string | null
+          linked?: boolean
+          promo_template?: string
+          reminder_days?: number
+          reminder_enabled?: boolean
+          reminder_template?: string
+          thanks_enabled?: boolean
+          thanks_template?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_status_events: {
+        Row: {
+          applied: boolean
+          created_at: string
+          errors: Json | null
+          id: string
+          provider_message_id: string
+          recipient: string | null
+          status: string
+          status_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied?: boolean
+          created_at?: string
+          errors?: Json | null
+          id?: string
+          provider_message_id: string
+          recipient?: string | null
+          status: string
+          status_at: string
+        }
+        Update: {
+          applied?: boolean
+          created_at?: string
+          errors?: Json | null
+          id?: string
+          provider_message_id?: string
+          recipient?: string | null
+          status?: string
+          status_at?: string
+        }
+        Relationships: []
+      }
+      whatsapp_webhook_events: {
+        Row: {
+          attempts: number
+          delivery_id: string
+          event: string
+          id: string
+          next_attempt_at: string | null
+          payload: NonNullable<Json>
+          processed_at: string | null
+          processing_error: string | null
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          delivery_id: string
+          event: string
+          id?: string
+          next_attempt_at?: string | null
+          payload: NonNullable<Json>
+          processed_at?: string | null
+          processing_error?: string | null
+          received_at?: string
+        }
+        Update: {
+          attempts?: number
+          delivery_id?: string
+          event?: string
+          id?: string
+          next_attempt_at?: string | null
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          processing_error?: string | null
+          received_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -2247,6 +2519,26 @@ export type Database = {
         Returns: string
       }
       next_pass_code: { Args: { _prefix: string }; Returns: string }
+      whatsapp_apply_statuses: {
+        Args: { p_provider_id: string }
+        Returns: undefined
+      }
+      whatsapp_audience: {
+        Args: { p_branch: string; p_from: string; p_to: string }
+        Returns: {
+          name: string
+          phone: string
+        }[]
+      }
+      whatsapp_due_reminders: {
+        Args: { p_days: number }
+        Returns: {
+          last_visit: string
+          name: string
+          phone: string
+        }[]
+      }
+      whatsapp_status_rank: { Args: { p_status: string }; Returns: number }
     }
     Enums: {
       app_role: "owner" | "branch_admin"
