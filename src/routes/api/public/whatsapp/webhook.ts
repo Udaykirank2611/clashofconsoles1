@@ -25,7 +25,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
 
         const payload = (
           verified.payload && typeof verified.payload === "object" ? verified.payload : { raw: verified.body }
-        ) as Json;
+        ) as NonNullable<Json>;
         const { error: insertError } = await supabaseAdmin
           .from("whatsapp_webhook_events")
           .upsert({ delivery_id: deliveryId, event, payload }, { onConflict: "delivery_id", ignoreDuplicates: true });

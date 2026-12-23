@@ -189,7 +189,7 @@ async function sendQueued(keys: WhatsAppKeys, settings: Settings, max: number) {
   let approvals: Map<string, string> | null;
   const bookings = new Map<
     string,
-    { reference: string; date: string; start: string; end: string; name: string | null; branch: string | null }
+    { reference: string; date: string; start: string | null; end: string | null; name: string | null; branch: string | null }
   >();
   try {
     const bookingIds = [...new Set(batch.map((m) => m.booking_id).filter((id): id is string => Boolean(id)))];
