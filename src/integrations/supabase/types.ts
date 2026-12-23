@@ -2373,6 +2373,7 @@ export type Database = {
           language: string
           last_reminder_run_at: string | null
           linked: boolean
+          notice: string | null
           promo_template: string
           reminder_days: number
           reminder_enabled: boolean
@@ -2390,6 +2391,7 @@ export type Database = {
           language?: string
           last_reminder_run_at?: string | null
           linked?: boolean
+          notice?: string | null
           promo_template?: string
           reminder_days?: number
           reminder_enabled?: boolean
@@ -2406,6 +2408,7 @@ export type Database = {
           language?: string
           last_reminder_run_at?: string | null
           linked?: boolean
+          notice?: string | null
           promo_template?: string
           reminder_days?: number
           reminder_enabled?: boolean
