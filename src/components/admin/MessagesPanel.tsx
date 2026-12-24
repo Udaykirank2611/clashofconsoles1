@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminButton, Panel } from "./primitives";
+import { WhatsAppPanel } from "./WhatsAppPanel";
 import {
   DEFAULT_TEMPLATE,
   LOYALTY_KEYS,
@@ -16,7 +17,13 @@ const BOOKING_KEYS: TemplateKey[] = ["booking_placed", "booking_confirmed"];
 const KEYS: TemplateKey[] = [...BOOKING_KEYS, ...LOYALTY_KEYS];
 
 /** Lets the branch team edit the two automated customer messages. */
-export function MessagesPanel({ branchId }: { branchId: string }) {
+export function MessagesPanel({
+  branchId,
+  branches,
+}: {
+  branchId: string;
+  branches: { id: string; name: string }[];
+}) {
   const [bodies, setBodies] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<TemplateKey | null>(null);
@@ -62,6 +69,7 @@ export function MessagesPanel({ branchId }: { branchId: string }) {
 
   return (
     <div className="space-y-6">
+      <WhatsAppPanel branches={branches} />
       <Panel title="Automated customer messages">
         <p className="text-xs text-muted-foreground">
           These are the WhatsApp messages your team sends to guests. Edit the wording freely and use

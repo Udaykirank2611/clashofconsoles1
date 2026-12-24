@@ -18,6 +18,7 @@ import { CouponsPanel } from "./CouponsPanel";
 import { MenuPanel } from "./MenuPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { MessagesPanel } from "./MessagesPanel";
+import { useWhatsAppQueue } from "./WhatsAppPanel";
 import { PaymentSettingsPanel } from "./PaymentSettingsPanel";
 
 import { OwnerPanel } from "./OwnerPanel";
@@ -76,6 +77,7 @@ export function AdminDashboard() {
     await rawSignOut();
   };
   const userId = session?.user.id;
+  useWhatsAppQueue(Boolean(userId) && branches.length > 0);
   useEffect(() => {
     if (!userId) return;
     let stopped = false;
@@ -377,7 +379,7 @@ export function AdminDashboard() {
 
         {tab === "Payments" ? <PaymentSettingsPanel branchId={branch.id} /> : null}
 
-        {tab === "Messages" ? <MessagesPanel branchId={branch.id} /> : null}
+        {tab === "Messages" ? <MessagesPanel branchId={branch.id} branches={branches} /> : null}
 
         {tab === "Settings" ? <SettingsPanel branchId={branch.id} /> : null}
 

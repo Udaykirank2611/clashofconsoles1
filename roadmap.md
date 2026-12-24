@@ -71,3 +71,7 @@
 - [x] Replace Branches in the navigation menu with Rewards & Offers linking to /play
 - [x] Make every console loyalty reward optional while retaining visit expiry
 - [x] Set GTA VI two hours to ₹400 and happy hours to ₹150/hour across checkout and admin repricing
+
+- [x] Prepare WhatsApp messaging ahead of linking: confirmation, thank-you, 5-day reminder, offer broadcasts with date filters, exception list
+- [x] Add the WhatsApp screen to the admin Messages tab and send waiting messages while the admin panel is open
+- [ ] Link WhatsApp (owner's decision, later) and send the four message wordings for approval
